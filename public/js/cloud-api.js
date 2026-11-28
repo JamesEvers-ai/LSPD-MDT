@@ -70,7 +70,7 @@
     if(lastToken!==null && token!==lastToken) clearDataCache();
     lastToken=token;
     const authRoutes={login:"login",requestAccount:"register",getCurrentUser:"session",getSessionInfo:"session-info",getMyPermissions:"permissions",logout:"logout",changeOwnPassword:"password",uploadOwnProfileImage:"profile-image",removeOwnProfileImage:"profile-image/remove"};
-    const cacheable=isCacheableRead(method) && token && !authRoutes[method] && !(method==="getModuleItems"&&args[1]==="dispatchbriefing");
+    const cacheable=isCacheableRead(method) && token && !authRoutes[method] && !(method==="getModuleItems"&&["dispatchbriefing","gangs"].includes(args[1])) && !["systemGetRankPermissions","systemGetDepartmentPermissions","systemGetPermissions","systemGetUsers","systemGetAllRanks"].includes(method);
     const key=cacheable?stableKey(method,args,token):null;
     if(key){
       const entry=dataCache.get(key);

@@ -1,4 +1,3 @@
-
 (function () {
 
   "use strict";
@@ -25,6 +24,9 @@
 
       rankPermissions: Object.create(null),
       rankPermissionPromises: Object.create(null),
+
+      departmentPermissions: null,
+      departmentPermissionsLoaded: false,
 
       selectedRankId: "",
       activeTab: "users",
@@ -592,7 +594,10 @@
         "systemSectionPermissions",
 
       rankPermissions:
-        "systemSectionRankPermissions"
+        "systemSectionRankPermissions",
+
+      departmentPermissions:
+        "systemSectionDepartmentPermissions"
 
     };
 
@@ -641,9 +646,53 @@
 
     }
 
+    if (tab === "departmentPermissions") {
+      loadDepartmentPermissionData();
+    }
+
   }
 
 
+  // Shared permission editor. Drafts are keyed by target; filtering never changes checked values.
+  const perm65={rank:new Map(),department:new Map(),requests:{rank:0,department:0}};
+  const perm65Api=(method,...args)=>window.runServer(method,getSystemSessionToken(),...args);
+  const perm65Select=kind=>document.getElementById(kind==='rank'?'permissionRankSelect':'departmentPermissionSelect');
+  const perm65Editor=kind=>document.getElementById(kind==='rank'?'rankPermissionEditor':'departmentPermissionEditor');
+  const perm65Pid=p=>String(p.id??p.ID??'');
+  const perm65Key=p=>String(p.key??p.Key??'');
+  const perm65Equal=(a,b)=>a.size===b.size&&[...a].every(x=>b.has(x));
+  const perm65Names={dashboard:'Dashboard',patrols:'Leitstelle',dispatch:'Leitstelle',officers:'Personalakte',records:'Akten & Berichte',gangs:'Beweise gegen Gangs',wanted:'BOLO',warrants:'Haftbefehle',fines:'Bußgeldkatalog',ifines:'Interner Bußgeldkatalog',armory:'Waffenkammer',vehicles:'Fahrzeugkatalog',academy:'Police Academy',announcements:'Bekanntmachungen',vacations:'Urlaub',calendar:'Kalender',bonuses:'Bonusauszahlungen',accounting:'Buchhaltung',regulations:'Dienstvorschriften',workspace:'Abteilungsbereich',applications:'Antragszentrum',duty:'Dienstzeiten',system:'Systemverwaltung',logs:'Logs',uniforms:'Dienstkleidung',lawyers:'Anwaltskammer'};
+  function perm65Group(p){return perm65Names[perm65Key(p).split('.')[0]]||p.category||'Sonstige';}
+  function perm65Options(select,options){const old=select.value;select.innerHTML=options.map(([id,label])=>`<option value="${escapeHtml(id)}">${escapeHtml(label)}</option>`).join('');if(options.some(x=>x[0]===old))select.value=old;}
+  async function perm65Load(kind){const select=perm65Select(kind),editor=perm65Editor(kind);if(!select||!editor)return;const request=++perm65.requests[kind];select.disabled=true;editor.textContent='Berechtigungen werden geladen …';try{
+    const [data,ranks,permissions]=await Promise.all([perm65Api('systemGetDepartmentPermissions'),kind==='rank'?perm65Api('systemGetAllRanks'):null,kind==='rank'?perm65Api('systemGetPermissions'):null]);
+    if(!editor.isConnected||request!==perm65.requests[kind])return;state.departmentPermissions=data;state.departmentPermissionsLoaded=true;
+    if(kind==='rank'){state.systemPermissions=permissions||[];state.systemPermissionsLoaded=true;perm65Options(select,(ranks||[]).map(r=>[String(r.id),r.name+(r.active===false?' (inaktiv)':'')]));}else perm65Options(select,(data.departments||[]).map(d=>[d,d]));
+    select.onchange=()=>perm65Open(kind);await perm65Open(kind);
+  }catch(e){if(editor.isConnected&&request===perm65.requests[kind])editor.textContent=e.message||'Laden fehlgeschlagen.';}finally{if(editor.isConnected&&request===perm65.requests[kind])select.disabled=false;}}
+  function loadDepartmentPermissionData(){return perm65Load('department');}
+  async function perm65Open(kind){const select=perm65Select(kind),editor=perm65Editor(kind),id=select?.value;if(!id||!editor)return;let draft=perm65[kind].get(id);const request=++perm65.requests[kind];select.disabled=true;editor.textContent='Berechtigungen werden geladen …';try{
+    if(!draft||perm65Equal(draft.original,draft.selected)){const values=kind==='rank'?await perm65Api('systemGetRankPermissions',id):(state.departmentPermissions?.links||[]).filter(l=>l.department===id).map(l=>l.permission_id);if(!editor.isConnected||request!==perm65.requests[kind]||select.value!==id)return;const original=new Set((values||[]).map(String));draft={original,selected:new Set(original),search:'',filter:'all',saving:false};perm65[kind].set(id,draft);}
+    if(editor.isConnected&&request===perm65.requests[kind]&&select.value===id)perm65Render(kind,id,draft);
+  }catch(e){if(editor.isConnected&&request===perm65.requests[kind])editor.textContent=e.message||'Laden fehlgeschlagen.';}finally{if(editor.isConnected&&request===perm65.requests[kind])select.disabled=false;}}
+  function perm65Render(kind,id,draft){const editor=perm65Editor(kind),select=perm65Select(kind),permissions=kind==='rank'?state.systemPermissions:(state.departmentPermissions?.permissions||[]),links=state.departmentPermissions?.links||[];const scope=new Map();for(const link of links){const k=String(link.permission_id);if(!scope.has(k))scope.set(k,new Set());scope.get(k).add(link.department);}
+    const title=select.selectedOptions[0]?.textContent||id;editor.innerHTML=`<div class="perm65-head"><div><div class="perm65-kicker">${kind==='rank'?'RANGBERECHTIGUNGEN':'ABTEILUNGSBERECHTIGUNGEN'}</div><h2>${escapeHtml(title)}</h2><p id="perm65Summary-${kind}" role="status"></p></div><button type="button" class="system-button primary" data-save65>Änderungen speichern</button></div><div class="perm65-tools"><label>Suche<input type="search" data-search65 placeholder="Name, Modul oder Schlüssel …" value="${escapeHtml(draft.search)}"></label><label>Anzeige<select data-filter65 data-fib-select-native-only><option value="all">Alle Berechtigungen</option><option value="on">Zugewiesen</option><option value="off">Nicht zugewiesen</option><option value="changed">Geändert</option></select></label><button type="button" class="system-button" data-reset65>Verwerfen</button></div><div class="perm65-note" data-note65></div><div class="perm65-groups" data-groups65></div><div class="perm65-bottom"><button type="button" class="system-button primary" data-save65>Änderungen speichern</button></div>`;
+    const $=q=>editor.querySelector(q),f=$('[data-filter65]');f.value=draft.filter;
+    const difference=()=>permissions.filter(p=>draft.selected.has(perm65Pid(p))!==draft.original.has(perm65Pid(p)));
+    function scopeChanges(){return difference().filter(p=>{const others=[...(scope.get(perm65Pid(p))||[])].filter(x=>x!==id);return kind==='department'&&!others.length;});}
+    function redraw(){const q=draft.search.toLowerCase().trim(),filtered=permissions.filter(p=>{const pid=perm65Pid(p),checked=draft.selected.has(pid),changed=checked!==draft.original.has(pid);return [p.name,p.label,perm65Key(p),p.description,perm65Group(p),p.category].join(' ').toLowerCase().includes(q)&&(draft.filter==='all'||draft.filter==='on'&&checked||draft.filter==='off'&&!checked||draft.filter==='changed'&&changed);});const groups=new Map();for(const p of filtered){const k=perm65Group(p);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);}const diff=difference(),dirty=diff.length>0;
+      $('#perm65Summary-'+kind).textContent=`${draft.selected.size} von ${permissions.length} zugewiesen · ${diff.length} Änderung${diff.length===1?'':'en'} · ${filtered.length} sichtbar`;editor.querySelectorAll('[data-save65]').forEach(b=>b.disabled=!dirty||draft.saving);$('[data-reset65]').disabled=!dirty||draft.saving;
+      const changes=scopeChanges();$('[data-note65]').hidden=!changes.length;$('[data-note65]').textContent=changes.length?'Achtung: Bei '+changes.length+' Permission(s) wird die erste oder letzte Abteilungszuordnung geändert. Das kann den Zugriff anderer Abteilungen verändern.':'';
+      $('[data-groups65]').innerHTML=[...groups].sort(([a],[b])=>a.localeCompare(b,'de')).map(([name,items],i)=>`<section class="perm65-group"><header><strong>${escapeHtml(name)}</strong><span>${items.filter(p=>draft.selected.has(perm65Pid(p))).length}/${items.length}</span></header>${items.map(p=>{const pid=perm65Pid(p),key=perm65Key(p),checked=draft.selected.has(pid),changed=checked!==draft.original.has(pid),departments=[...(scope.get(pid)||[])];return `<label class="perm65-row ${changed?'is-changed':''}"><input type="checkbox" class="${kind==='rank'?'rank-permission-checkbox':'department-permission-checkbox'}" value="${escapeHtml(pid)}" ${checked?'checked':''} ${draft.saving?'disabled':''}><span><strong>${escapeHtml(p.label||p.name||key)}</strong><code>${escapeHtml(key)}</code>${p.description?`<small>${escapeHtml(p.description)}</small>`:''}</span><span class="perm65-scope" title="${escapeHtml(departments.join(', '))}">${departments.length?`Abteilung · ${departments.length}`:(key.startsWith('gangs.evidence.')||key==='academy.manage')?'Abteilung erforderlich':'Rangrecht'}${changed?'<small>Geändert</small>':''}</span></label>`;}).join('')}</section>`).join('')||'<div class="perm65-empty">Keine passenden Berechtigungen.</div>';
+    }
+    $('[data-search65]').oninput=e=>{draft.search=e.target.value;redraw();};f.onchange=e=>{draft.filter=e.target.value;redraw();};$('[data-groups65]').onchange=e=>{if(e.target.type!=='checkbox'||draft.saving)return;const pid=e.target.value; e.target.checked?draft.selected.add(pid):draft.selected.delete(pid);const focusId=pid;redraw();[...editor.querySelectorAll('input[type=checkbox]')].find(x=>x.value===focusId)?.focus({preventScroll:true});};$('[data-reset65]').onclick=()=>{draft.selected=new Set(draft.original);redraw();};
+    async function save(){if(draft.saving||perm65Equal(draft.original,draft.selected))return;const changes=scopeChanges();if(changes.length&&!await FIB_MDT_MODAL.confirm({title:'Abteilungsbeschränkung ändern',message:'Erste oder letzte Abteilungszuordnung wird geändert: '+changes.map(perm65Key).join(', ')+'. Das kann den Zugriff anderer Abteilungen verändern. Fortfahren?',confirmText:'Änderungen speichern',danger:false}))return;if(!editor.isConnected||select.value!==id)return;draft.saving=true;select.disabled=true;redraw();try{await perm65Api(kind==='rank'?'systemSetRankPermissions':'systemSetDepartmentPermissions',id,[...draft.selected],[...draft.original]);draft.original=new Set(draft.selected);showSystemSuccess('Berechtigungen gespeichert.');if(kind==='department'){state.departmentPermissions.links=links.filter(l=>l.department!==id).concat([...draft.selected].map(permission_id=>({department:id,permission_id})));}draft.saving=false;if(editor.isConnected&&select.value===id){perm65Render(kind,id,draft);}}catch(e){showSystemError(e.message||'Speichern fehlgeschlagen.');}finally{draft.saving=false;if(editor.isConnected&&select.value===id){select.disabled=false;if(!perm65Equal(draft.original,draft.selected))redraw();}}}
+    editor.querySelectorAll('[data-save65]').forEach(b=>b.onclick=save);redraw();
+  }
+  function loadRankPermissionData(){return perm65Load('rank');}
+  function loadRankPermissionEditor(){return perm65Open('rank');}
+  function saveRankPermissions(){perm65Editor('rank')?.querySelector('[data-save65]')?.click();}
+  function perm65CatalogRender(){const search=document.getElementById('perm65CatalogSearch'),usage=document.getElementById('perm65CatalogUsage'),count=document.getElementById('perm65CatalogCount');if(!search||!usage||!count)return;const q=search.value.toLowerCase().trim(),all=state.systemPermissions||[],filtered=all.filter(p=>[p.name,p.label,p.key,p.category,p.description].join(' ').toLowerCase().includes(q)&&(!usage.value||(usage.value==='used')===(p.used===true)));count.textContent=`${filtered.length} von ${all.length} Berechtigungen`;renderSystemPermissions(filtered);}
   /* =========================================================
      SESSION
      ========================================================= */
@@ -3010,6 +3059,10 @@
     }
 
 
+    const allUsers=Array.isArray(users)?users:[],userSearch=(document.getElementById('perm65-users-search')?.value||'').trim().toLowerCase(),userStatus=document.getElementById('perm65-users-status')?.value||'';
+    users=allUsers.filter(raw=>{const u=normalizeUser(raw)||{},status=!u.approved?'pending':u.active?'active':'inactive';return (!userStatus||status===userStatus)&&[u.name,u.username,getUserRankName(u)].join(' ').toLowerCase().includes(userSearch);});
+    const userCount=document.getElementById('perm65-users-count');if(userCount)userCount.textContent=`${users.length} von ${allUsers.length} · ${allUsers.filter(x=>!normalizeUser(x)?.approved).length} ausstehend`;
+
     if (
       !Array.isArray(users) ||
       !users.length
@@ -4330,6 +4383,10 @@
     }
 
 
+    const allRanks=Array.isArray(ranks)?ranks:[],rankSearch=(document.getElementById('perm65-ranks-search')?.value||'').trim().toLowerCase(),rankStatus=document.getElementById('perm65-ranks-status')?.value||'';
+    ranks=allRanks.filter(r=>(!rankStatus||rankStatus===(getRankActive(r)?'active':'inactive'))&&[getRankName(r),getRankShortName(r),getRankLevel(r)].join(' ').toLowerCase().includes(rankSearch));
+    const rankCount=document.getElementById('perm65-ranks-count');if(rankCount)rankCount.textContent=`${ranks.length} von ${allRanks.length} Rängen`;
+
     if (
       !Array.isArray(ranks) ||
       !ranks.length
@@ -5451,7 +5508,7 @@ function createRankFromModal() {
     table.innerHTML = `
       <tr>
         <td
-          colspan="4"
+          colspan="5"
           class="system-empty"
         >
           Berechtigungen werden geladen...
@@ -5469,7 +5526,7 @@ function createRankFromModal() {
       table.innerHTML = `
         <tr>
           <td
-            colspan="4"
+            colspan="5"
             class="system-empty"
           >
             Keine aktive Sitzung.
@@ -5504,9 +5561,7 @@ function createRankFromModal() {
             true;
 
 
-          renderSystemPermissions(
-            state.systemPermissions
-          );
+          perm65CatalogRender();
 
         }
       )
@@ -5570,7 +5625,7 @@ function createRankFromModal() {
       table.innerHTML = `
         <tr>
           <td
-            colspan="4"
+            colspan="5"
             class="system-empty"
           >
             Keine Berechtigungen vorhanden.
@@ -5588,7 +5643,7 @@ function createRankFromModal() {
       permissions
 
         .map(
-          permission => {
+          (permission,index) => {
 
             const name =
               permission.Name ??
@@ -5609,10 +5664,6 @@ function createRankFromModal() {
               permission.category ??
               "Allgemein";
 
-            const used =
-              permission.used === true ||
-              permission.Used === true;
-
 
             return `
               <tr>
@@ -5629,18 +5680,14 @@ function createRankFromModal() {
                   ${escapeHtml(category)}
                 </td>
 
-                <td>
-                  <span class="system-badge ${used ? 'success' : 'warning'}">
-                    ${used ? 'Code-Referenz' : 'Kein statischer Treffer'}
-                  </span>
-                </td>
+                <td><span class="system-badge ${permission.used === true ? 'success' : 'warning'}">${permission.used === true ? 'Code-Referenz' : 'Kein statischer Treffer'}</span></td>
 
                 <td>
 
                   <button
                     type="button"
                     class="system-button system-action-button"
-                    onclick='openEditPermissionModal(${JSON.stringify(permission).replace(/'/g, "&#39;")})'
+                    data-perm65-edit="${index}"
                   >
                     Bearbeiten
                   </button>
@@ -5654,6 +5701,7 @@ function createRankFromModal() {
         )
 
         .join("");
+    table.querySelectorAll("[data-perm65-edit]").forEach(button=>button.onclick=()=>openEditPermissionModal(permissions[Number(button.dataset.perm65Edit)]));
 
   }
 
@@ -5928,6 +5976,7 @@ function createRankFromModal() {
 
               <input
                 id="editPermissionKey"
+                ${permission.used === true ? "readonly title=\"Fest im MDT verwendeter Schlüssel\"" : ""}
                 class="system-form-input"
                 type="text"
                 value="${escapeHtml(key)}"
@@ -6112,47 +6161,6 @@ function createRankFromModal() {
      RANK PERMISSIONS
      ========================================================= */
 
-  function loadRankPermissionData() {
-
-    Promise.all([
-
-      ensureSystemRanksLoaded(),
-
-      ensureSystemPermissionsLoaded()
-
-    ])
-
-      .then(
-        () => {
-
-          populatePermissionRankDropdown();
-
-
-          const nativeSelect =
-            document.getElementById(
-              "permissionRankSelect"
-            );
-
-
-          if (
-            nativeSelect &&
-            nativeSelect.value
-          ) {
-
-            loadRankPermissionEditor();
-
-          }
-
-        }
-      )
-
-      .catch(
-        () => {}
-      );
-
-  }
-
-
   function ensureSystemPermissionsLoaded() {
 
     if (
@@ -6252,471 +6260,6 @@ function createRankFromModal() {
   }
 
 
-  function loadRankPermissionEditor() {
-
-    const select =
-      document.getElementById(
-        "permissionRankSelect"
-      );
-
-
-    const editor =
-      document.getElementById(
-        "rankPermissionEditor"
-      );
-
-
-    if (
-      !select ||
-      !editor
-    ) {
-
-      return;
-
-    }
-
-
-    const rankId =
-      select.value;
-
-
-    if (!rankId) {
-
-      editor.innerHTML = `
-
-        <div class="rank-permission-title">
-          Rang auswählen
-        </div>
-
-        <div class="rank-permission-description">
-          Wähle links einen Rang aus, um dessen Berechtigungen zu verwalten.
-        </div>
-
-      `;
-
-
-      return;
-
-    }
-
-
-    editor.innerHTML = `
-
-      <div class="rank-permission-title">
-        Berechtigungen werden geladen...
-      </div>
-
-      <div class="rank-permission-description">
-        Die Berechtigungen des ausgewählten Rangs werden geladen.
-      </div>
-
-    `;
-
-
-    const token =
-      getSystemSessionToken();
-
-
-    if (!token) {
-
-      showSystemError(
-        "Keine aktive Sitzung."
-      );
-
-      return;
-
-    }
-
-
-    CloudApi.run
-
-      .withSuccessHandler(
-        selectedPermissions => {
-
-          renderRankPermissionEditor(
-            rankId,
-            selectedPermissions
-          );
-
-        }
-      )
-
-      .withFailureHandler(
-        error => {
-
-          editor.innerHTML = `
-
-            <div class="rank-permission-title">
-              Fehler
-            </div>
-
-            <div class="rank-permission-description">
-              Die Berechtigungen konnten nicht geladen werden.
-            </div>
-
-          `;
-
-
-          showSystemError(
-            error?.message ||
-              "Die Rangberechtigungen konnten nicht geladen werden."
-          );
-
-        }
-      )
-
-      .systemGetRankPermissions(
-        token,
-        rankId
-      );
-
-  }
-
-
-  function renderRankPermissionEditor(
-    rankId,
-    selectedPermissions
-  ) {
-
-    const editor =
-      document.getElementById(
-        "rankPermissionEditor"
-      );
-
-
-    if (!editor) {
-
-      return;
-
-    }
-
-
-    const selectedSet =
-      new Set(
-
-        Array.isArray(
-          selectedPermissions
-        )
-
-          ? selectedPermissions.map(
-              value =>
-                String(value)
-            )
-
-          : []
-
-      );
-
-
-    const grouped = {};
-
-
-    state.systemPermissions.forEach(
-      permission => {
-
-        const id =
-          String(
-
-            permission.ID ??
-            permission.id ??
-            permission.Key ??
-            permission.key ??
-            ""
-
-          );
-
-
-        const name =
-          permission.Name ??
-          permission.name ??
-          permission.Key ??
-          permission.key ??
-          id;
-
-
-        const key =
-          permission.Key ??
-          permission.key ??
-          id;
-
-
-        const category =
-          permission.Category ??
-          permission.category ??
-          "Allgemein";
-
-
-        if (
-          !grouped[category]
-        ) {
-
-          grouped[category] =
-            [];
-
-        }
-
-
-        grouped[category].push({
-
-          id,
-
-          name,
-
-          key
-
-        });
-
-      }
-    );
-
-
-    const categories =
-      Object.keys(
-        grouped
-      );
-
-
-    if (!categories.length) {
-
-      editor.innerHTML = `
-
-        <div class="rank-permission-title">
-          Keine Berechtigungen
-        </div>
-
-        <div class="rank-permission-description">
-          Es wurden noch keine Berechtigungen angelegt.
-        </div>
-
-      `;
-
-
-      return;
-
-    }
-
-
-    let html =
-      "";
-
-
-    html += `
-
-      <div class="rank-permission-header">
-
-        <div class="rank-permission-title">
-          Rangberechtigungen
-        </div>
-
-        <div class="rank-permission-description">
-          Weise dem ausgewählten Rang die gewünschten Berechtigungen zu.
-        </div>
-
-      </div>
-
-    `;
-
-
-    categories.forEach(
-      category => {
-
-        html += `
-
-          <div class="permission-category">
-
-            <div class="permission-category-title">
-              ${escapeHtml(category)}
-            </div>
-
-            <div class="permission-list">
-
-        `;
-
-
-        grouped[category].forEach(
-          permission => {
-
-            const checked =
-              selectedSet.has(
-                String(
-                  permission.id
-                )
-              ) ||
-
-              selectedSet.has(
-                String(
-                  permission.key
-                )
-              );
-
-
-            html += `
-
-              <label class="permission-item">
-
-                <div class="permission-item-content">
-
-                  <div class="permission-item-name">
-                    ${escapeHtml(
-                      permission.name
-                    )}
-                  </div>
-
-                  <div class="permission-item-key">
-                    ${escapeHtml(
-                      permission.key
-                    )}
-                  </div>
-
-                </div>
-
-
-                <input
-                  type="checkbox"
-                  class="rank-permission-checkbox"
-                  value="${escapeHtml(
-                    permission.id
-                  )}"
-                  data-permission-key="${escapeHtml(
-                    permission.key
-                  )}"
-                  ${checked ? "checked" : ""}
-                >
-
-              </label>
-
-            `;
-
-          }
-        );
-
-
-        html += `
-
-            </div>
-
-          </div>
-
-        `;
-
-      }
-    );
-
-
-    html += `
-
-      <div class="rank-permission-save">
-
-        <button
-          type="button"
-          class="system-button primary"
-          onclick="saveRankPermissions()"
-        >
-          Änderungen speichern
-        </button>
-
-      </div>
-
-    `;
-
-
-    editor.innerHTML =
-      html;
-
-  }
-
-
-  function saveRankPermissions() {
-
-    const select =
-      document.getElementById(
-        "permissionRankSelect"
-      );
-
-
-    if (
-      !select ||
-      !select.value
-    ) {
-
-      showSystemError(
-        "Bitte zuerst einen Rang auswählen."
-      );
-
-      return;
-
-    }
-
-
-    const rankId =
-      select.value;
-
-
-    const selected =
-      Array.from(
-
-        document.querySelectorAll(
-          ".rank-permission-checkbox:checked"
-        )
-
-      )
-        .map(
-          checkbox =>
-            checkbox.value
-        );
-
-
-    const token =
-      getSystemSessionToken();
-
-
-    if (!token) {
-
-      showSystemError(
-        "Keine aktive Sitzung vorhanden."
-      );
-
-      return;
-
-    }
-
-
-    CloudApi.run
-
-      .withSuccessHandler(
-        () => {
-
-          showSystemSuccess(
-            "Die Rangberechtigungen wurden gespeichert."
-          );
-
-        }
-      )
-
-      .withFailureHandler(
-        error => {
-
-          showSystemError(
-            error?.message ||
-              "Die Rangberechtigungen konnten nicht gespeichert werden."
-          );
-
-        }
-      )
-
-      .systemSetRankPermissions(
-
-        token,
-
-        rankId,
-
-        selected
-
-      );
-
-  }
-
-
   /* =========================================================
      DOCUMENT EVENTS
      ========================================================= */
@@ -6729,7 +6272,7 @@ function createRankFromModal() {
       true;
 
 
-    window.__fibPageLifecycle.on(document, 
+    document.addEventListener(
       "click",
       function (
         event
@@ -6749,7 +6292,7 @@ function createRankFromModal() {
     );
 
 
-    window.__fibPageLifecycle.on(document, 
+    document.addEventListener(
       "keydown",
       function (
         event
@@ -6789,7 +6332,7 @@ function createRankFromModal() {
     );
 
 
-    window.__fibPageLifecycle.on(document, 
+    document.addEventListener(
       "click",
       function (
         event
@@ -6880,17 +6423,20 @@ function createRankFromModal() {
      INITIALIZATION
      ========================================================= */
 
-  window.__fibPageLifecycle.on(window, "fib-mdt:refresh-request", function () {
+  window.__fibPageLifecycle.on(window,"fib-mdt:refresh-request", function () {
     const section = document.getElementById("systemSectionUsers");
     const modal = document.getElementById("fibGlobalModalOverlay");
     if (section && section.offsetParent !== null && !(modal && modal.classList.contains("open"))) loadSystemUsers();
   });
-  window.__fibPageLifecycle.on(window, "fib-mdt:data-changed", function (event) {
+  window.__fibPageLifecycle.on(window,"fib-mdt:data-changed", function (event) {
     const section = document.getElementById("systemSectionUsers");
     const modal = document.getElementById("fibGlobalModalOverlay");
     if (section && section.offsetParent !== null && !(modal && modal.classList.contains("open")) && /User|Rank|Permission|System/i.test(String(event.detail && event.detail.method || ""))) loadSystemUsers();
   });
 
+  for(const kind of ['users','ranks']){const redraw=()=>kind==='users'?renderSystemUsers(state.systemUsers):renderSystemRanks(state.systemRanks);document.getElementById('perm65-'+kind+'-search')?.addEventListener('input',redraw);document.getElementById('perm65-'+kind+'-status')?.addEventListener('change',redraw);document.getElementById('perm65-'+kind+'-reload')?.addEventListener('click',()=>kind==='users'?loadSystemUsers({force:true}):loadSystemRanks());}
+  document.getElementById("perm65CatalogSearch")?.addEventListener("input",perm65CatalogRender);
+  document.getElementById("perm65CatalogUsage")?.addEventListener("change",perm65CatalogRender);
   ensureSessionState();
   updateSystemCreateUserButton();
 

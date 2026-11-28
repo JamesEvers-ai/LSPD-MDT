@@ -563,7 +563,8 @@ async function moduleDispatch(method,args,env,token){
   if((patch.description||"").length>20000)throw recordError("Leitstelleninformationen dürfen maximal 20.000 Zeichen enthalten.",400);
   patch.metadata={entry_type:"dispatch_briefing",application:"lspd",updated_by_name:auth.user.name};
  }
- const saved=await db(env,cfg.table,{method:"PATCH",query:{id:`eq.${itemId}`,select:itemColumns},body:patch,prefer:"return=representation"});if(briefing&&!saved?.length)throw recordError("Leitstelleninformation nicht mehr vorhanden. Bitte aktualisieren.",409);return normalizeModuleRow(saved?.[0]||{id:itemId,...patch});
+ const updateQuery={id:`eq.${itemId}`,select:itemColumns};if(moduleKey==="gangs"&&d.expectedUpdatedAt)updateQuery.updated_at=`eq.${text(d.expectedUpdatedAt)}`;
+ const saved=await db(env,cfg.table,{method:"PATCH",query:updateQuery,body:patch,prefer:"return=representation"});if(moduleKey==="gangs"&&!saved?.length)throw recordError("Diese Beweisakte wurde zwischenzeitlich geändert oder gelöscht. Bitte aktualisieren.",409);if(briefing&&!saved?.length)throw recordError("Leitstelleninformation nicht mehr vorhanden. Bitte aktualisieren.",409);return normalizeModuleRow(saved?.[0]||{id:itemId,...patch});
 }
 function academyDepartmentHas(env,au,permission){
  if(au.master)return true;
@@ -1332,6 +1333,7 @@ async function dispatchCore(method,args,env,token){
   await authz(env,token,"system.permissions.manage");const rid=text(args[1]),selected=new Set((Array.isArray(args[2])?args[2]:[]).map(String));
   const [links,perms]=await Promise.all([db(env,"rank_permissions",{query:{select:"permission_id",rank_id:`eq.${rid}`}}),db(env,"permissions",{query:{select:"id,key",limit:"5000"}})]);const visible=new Set((perms||[]).filter(isLspdPermission).map(p=>String(p.id)));const existing=new Set((links||[]).map(x=>String(x.permission_id)));
   if([...selected].some(pid=>!visible.has(pid)))throw Object.assign(new Error("Ungültige oder nicht freigegebene Berechtigung."),{status:400});
+  if(Array.isArray(args[3])){const original=new Set(args[3].map(String)),current=[...existing].filter(pid=>visible.has(pid));if(original.size!==current.length||current.some(pid=>!original.has(pid)))throw recordError("Die Berechtigungen wurden zwischenzeitlich geändert. Bitte Seite neu öffnen und Änderungen prüfen.",409);}
   const remove=[...existing].filter(pid=>visible.has(pid)&&!selected.has(pid));const add=[...selected].filter(pid=>!existing.has(pid));
   if(remove.length)await db(env,"rank_permissions",{method:"DELETE",query:{rank_id:`eq.${rid}`,permission_id:`in.(${remove.join(",")})`},prefer:"return=minimal"});
   if(add.length)await db(env,"rank_permissions",{method:"POST",body:add.map(pid=>({rank_id:rid,permission_id:pid})),prefer:"return=minimal"});clearAuthCaches();return {success:true};
@@ -1347,6 +1349,7 @@ async function dispatchCore(method,args,env,token){
  if(method==="systemUpdatePermission"){
   await authz(env,token,"system.permissions.manage");const d=args[2]||{};const patch={};for(const k of ["key","name","label","description","category"])if(d[k]!==undefined)patch[k]=text(d[k]);
   const existing=await db(env,"permissions",{query:{select:"id,key",id:`eq.${text(args[1])}`,limit:"1"}});if(!existing?.length||!isLspdPermission(existing[0])||isFIBClassificationKey(patch.key))throw Object.assign(new Error("Diese Berechtigung gehört nicht zum LSPD."),{status:403});
+  if(patch.key!==undefined&&patch.key!==existing[0].key&&usedPermissionKeys.has(String(existing[0].key)))throw recordError("Dieser Berechtigungsschlüssel wird im MDT verwendet und darf nicht umbenannt werden.",400);
   const r=await db(env,"permissions",{method:"PATCH",query:{id:`eq.${text(args[1])}`,select:"*"},body:patch,prefer:"return=representation"});return r?.[0]||{success:true};
  }
  if(method==="getApiDiagnostics"){
@@ -1407,6 +1410,7 @@ async function dispatchCore(method,args,env,token){
   const [perms,links]=await Promise.all([db(env,"permissions",{query:{select:"id,key",limit:"5000"}}),db(env,"department_permissions",{query:{select:"permission_id",department:`eq.${department}`,limit:"5000"}})]);
   const visible=new Set((perms||[]).filter(p=>isLspdPermission(p)&&!String(p.key||"").startsWith("system.")).map(p=>String(p.id)));const chosen=new Set(selected);const existing=new Set((links||[]).map(l=>String(l.permission_id)));
   if([...chosen].some(pid=>!visible.has(pid)))throw Object.assign(new Error("Ungültige oder nicht freigegebene Berechtigung."),{status:400});
+  if(Array.isArray(args[3])){const original=new Set(args[3].map(String)),current=[...existing].filter(pid=>visible.has(pid));if(original.size!==current.length||current.some(pid=>!original.has(pid)))throw recordError("Die Abteilungsrechte wurden zwischenzeitlich geändert. Bitte Seite neu öffnen und Änderungen prüfen.",409);}
   const remove=[...existing].filter(pid=>visible.has(pid)&&!chosen.has(pid)),add=[...chosen].filter(pid=>!existing.has(pid));
   if(remove.length)await db(env,"department_permissions",{method:"DELETE",query:{department:`eq.${department}`,permission_id:`in.(${remove.join(",")})`},prefer:"return=minimal"});
   if(add.length)await db(env,"department_permissions",{method:"POST",body:add.map(permission_id=>({id:id("DP"),department,permission_id,created_at:new Date().toISOString(),created_by:au.user.id})),prefer:"return=minimal"});
@@ -1428,7 +1432,7 @@ const READ_ONLY_METHODS = new Set([
  "getPersonnelRankOptions","getPersonnelTrainings","getRankById","getRecord",
  "getRecordShares","getRecords","getRecordsConfig","getWanted","getWantedConfig",
  "getWantedEntries","getWantedEntry","getWarrantStatistics","getWarrants",
- "systemGetAllRanks","systemGetPermissions","systemGetRankPermissions","systemGetUserRanks",
+ "systemGetAllRanks","systemGetPermissions","systemGetRankPermissions","systemGetDepartmentPermissions","systemGetUserRanks",
  "systemGetUsers","getApiDiagnostics","getExternalRecord"
 ]);
 function auditModule(method,args){
