@@ -288,7 +288,7 @@ async function uniformDispatch(method,args,env,token){
   const supported=["getUniformCatalog","saveUniformCatalogItem","deleteUniformCatalogItem"];
   if(!supported.includes(method)) return undefined;
   if(method==="getUniformCatalog"){
-    const au=await authz(env,token,"officers.view");
+    const au=await authz(env,token,"uniforms.view");
     const [personnelRows,ranks,rules,items]=await Promise.all([
       db(env,"personnel",{query:{select:"user_id,department,unit,call_sign,service_number",user_id:`eq.${au.user.id}`,limit:"1"}}),
       rankRows(env),
@@ -298,30 +298,10 @@ async function uniformDispatch(method,args,env,token){
     const person=personnelRows?.[0]||{};
     const rank=ranks?.find(r=>String(r.id)===String(au.user.rank))||ranks?.find(r=>String(r.name)===String(au.user.rank));
     const department=text(person.department),unit=text(person.unit);
-    const normalize=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
-    const candidates=[`${department} – ${unit}`,`${department} - ${unit}`,`${unit} – ${department}`,department,unit].filter(Boolean).map(normalize);
-    // Canonical organization values used by the MDT. These are the only organization/division
-    // labels exposed by the personnel system. Sub-unit names may still be stored in `unit`
-    // and are resolved to the exact canonical organization label when a matching rule exists.
-    const canonicalOrganizations=[
-      "Internal Affairs Division",
-      "Central Division",
-      "Northern Division",
-      "Patrol Division",
-      "Investigative Division",
-      "Metropolitan Division",
-      "Support Division",
-      "Internal Affairs",
-      "Patrol Unit",
-      "Detective Bureau",
-      "Special Weapons and Tactics",
-      "Gang Enforcement Detail",
-      "Canine (K9)",
-      "Police Academy",
-      "Public Relations Office",
-      "Air Support Division",
-      "High Command"
-    ];
+    const normalize=v=>String(v||"").trim().toLowerCase().replace(/\s*[–—-]\s*/g," – ").replace(/\s+/g," ");
+    const dept=normalize(department),sub=normalize(unit);
+    // Match existing organization rules, not rank or callsign. A specific unit
+    // takes priority over a broader division; do not invent missing class rules.
     const aliases={
       "detective bureau":"investigative division – detective bureau",
       "special weapons and tactics":"metropolitan division – s.w.a.t.",
@@ -331,19 +311,41 @@ async function uniformDispatch(method,args,env,token){
       "air support division":"support division – air support unit",
       "air support unit":"support division – air support unit",
       "public relations office":"support division – public relations office",
-      "internal affairs":"internal affairs division",
-      "high command":"high command"
+      "internal affairs":"internal affairs division"
     };
-    const canonicalCandidates=candidates.concat(canonicalOrganizations.filter(v=>candidates.includes(normalize(v))));
-    const candidateAliases=candidates.map(c=>aliases[c]).filter(Boolean);
-    const rule=(rules||[]).find(r=>canonicalCandidates.includes(normalize(r.organization_unit))||candidateAliases.includes(normalize(r.organization_unit)))||null;
-    const allowedClasses=new Set([...String(rule?.regular_class||"").split("/").map(text).filter(Boolean),...(Array.isArray(rule?.supplementary_classes)?rule.supplementary_classes:[])]);
-    const scope=new Set([...candidates,...candidateAliases,normalize(rule?.organization_unit)].filter(Boolean));
-    const visibleItems=au.master?(items||[]):(items||[]).filter(x=>allowedClasses.has(x.uniform_class)&&(!Array.isArray(x.organization_units)||!x.organization_units.length||x.organization_units.some(v=>scope.has(normalize(v)))));
+    function equivalents(value){
+      if(!value)return [];
+      const canonical=aliases[value]||value;
+      return [...new Set([value,canonical,...Object.keys(aliases).filter(key=>aliases[key]===canonical)])];
+    }
+    const combined=dept&&sub?[`${dept} – ${sub}`,`${sub} – ${dept}`]:[];
+    // The personnel catalogue uses Patrol Unit as well as Patrol Division.
+    // Only resolve to Central/Northern when that parent is actually recorded.
+    if(["central division","northern division"].includes(dept)&&["patrol unit","patrol division"].includes(sub))combined.push(`${dept} – patrol division`);
+    const candidates=[...combined,...equivalents(sub),...equivalents(dept)].filter(Boolean);
+    const rulesByOrganization=new Map((rules||[]).map(r=>[normalize(r.organization_unit),r]));
+    let rule=candidates.map(v=>rulesByOrganization.get(v)).find(Boolean)||null;
+    // The original seed has two Patrol Division rows with identical class
+    // rules. If only a generic patrol affiliation is stored, use those classes
+    // only when both configured rows agree. Never inherit either parent scope.
+    const genericPatrol=["patrol unit","patrol division"];
+    if(!rule&&genericPatrol.includes(sub||dept)&&(!dept||genericPatrol.includes(dept))){
+      const central=rulesByOrganization.get("central division – patrol division"),north=rulesByOrganization.get("northern division – patrol division");
+      const classSignature=r=>JSON.stringify([String(r.regular_class||"").split("/").map(text).filter(Boolean).sort(),(r.supplementary_classes||[]).map(text).sort()]);
+      if(central&&north&&classSignature(central)===classSignature(north)){
+        rule={organization_unit:unit||department,regular_class:central.regular_class,supplementary_classes:central.supplementary_classes,source_note:"Übereinstimmende Klassenregeln der beiden Patrol Divisions."};
+        candidates.push(...genericPatrol);
+      }
+    }
+    const allowedClasses=new Set([...String(rule?.regular_class||"").split("/").map(text).filter(Boolean),...(Array.isArray(rule?.supplementary_classes)?rule.supplementary_classes.map(text):[])]);
+    const scope=new Set([...candidates,...equivalents(normalize(rule?.organization_unit))]);
+    const personalItems=(items||[]).filter(x=>allowedClasses.has(x.uniform_class)&&(!Array.isArray(x.organization_units)||!x.organization_units.length||x.organization_units.some(v=>scope.has(normalize(v)))));
+    const visibleItems=au.master?(items||[]):personalItems;
     return {
       profile:{id:au.user.id,name:au.user.name,rank:rank?.name||au.user.rank||"Kein Rang",rankId:rank?.id||au.user.rank||"",department,unit,callSign:text(person.call_sign),serviceNumber:text(person.service_number)},
       organization:rule?{...rule,label:rule.organization_unit}:null,
       items:visibleItems,
+      personalItemIds:personalItems.map(x=>x.id),
       rules:au.master?(rules||[]):(rule?[rule]:[]),
       canManage:au.master===true
     };

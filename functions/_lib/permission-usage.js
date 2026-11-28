@@ -55,6 +55,7 @@ export const usedPermissionKeys=new Set([
   "system.ranks.view",
   "system.users.manage",
   "system.users.view",
+  "uniforms.view",
   "vacations.manage",
   "vacations.view",
   "vehicles.manage",

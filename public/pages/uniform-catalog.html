@@ -70,23 +70,12 @@
   const regular=String(org?.regular_class||'').split('/').map(x=>x.trim()).filter(Boolean),extra=Array.isArray(org?.supplementary_classes)?org.supplementary_classes:[],allowed=[...new Set([...regular,...extra])];
   $('uniformEligibility').innerHTML=allowed.length?allowed.map(c=>{const info=classInfo[c]||{name:'Klasse '+c,purpose:''};return `<div class="u-class-card allowed"><div class="u-class-top"><div class="u-class">${esc(c)}</div><span class="u-badge ${regular.includes(c)?'regular':'extra'}">${regular.includes(c)?'REGELKLASSE':'ERGÄNZEND'}</span></div><div class="u-class-name">${esc(info.name)}</div><div class="u-class-purpose">${esc(info.purpose)}</div><div class="u-class-note">${regular.includes(c)?'Regelmäßige Uniformklasse für deine Organisationseinheit.':'Ergänzende Klasse gemäß Organisationszuordnung.'}</div></div>`}).join(''):'<div class="u-empty">Für deine aktuelle Organisationseinheit wurde keine Uniformzuordnung gefunden.</div>';
   $('uniformClassReference').innerHTML=Object.entries(classInfo).map(([k,v])=>`<div class="u-ref"><strong>Klasse ${k}</strong><span>${esc(v.name)}</span></div>`).join('');
-  const orgKey=String(org?.organization_unit||'');
-  const rawOrgCandidates=[orgKey, p.department, p.unit, `${p.department||''} – ${p.unit||''}`, `${p.department||''} - ${p.unit||''}`].filter(Boolean);
-  const organizationAliases={
-    'detective bureau':'investigative division – detective bureau',
-    'special weapons and tactics':'metropolitan division – s.w.a.t.',
-    'gang enforcement detail':'metropolitan division – gang enforcement detail',
-    'canine (k9)':'metropolitan division – k9 unit',
-    'police academy':'support division – police academy',
-    'air support division':'support division – air support unit',
-    'air support unit':'support division – air support unit',
-    'public relations office':'support division – public relations office',
-    'internal affairs':'internal affairs division'
-  };
-  const personOrgCandidates=[...rawOrgCandidates,...rawOrgCandidates.map(v=>organizationAliases[normalize(v)]||'')].filter(Boolean).map(normalize);
+  // The API is the only authority for organization/class visibility. Master
+  // receives the full catalogue and the IDs of their own eligible items.
   const all=d.canManage&&$('uniformAll').checked,query=normalize($('uniformSearch').value),classFilter=$('uniformClassFilter').value;
+  const personalIds=new Set(d.personalItemIds||[]);
   $('uniformAllLabel').hidden=!d.canManage;
-  const items=(d.items||[]).filter(x=>(all||(allowed.includes(x.uniform_class)&&((!Array.isArray(x.organization_units)||x.organization_units.length===0)||x.organization_units.some(v=>personOrgCandidates.includes(normalize(v))))))&&(!classFilter||x.uniform_class===classFilter)&&(!query||normalize([x.name,x.description,...(x.organization_units||[])].join(' ')).includes(query)));
+  const items=(d.items||[]).filter(x=>(!d.canManage||all||personalIds.has(x.id))&&(!classFilter||x.uniform_class===classFilter)&&(!query||normalize([x.name,x.description,...(x.organization_units||[])].join(' ')).includes(query)));
   $('uniformCount').textContent=items.length+(items.length===1?' Uniformteil':' Uniformteile');
   $('uniformItems').innerHTML=items.length?items.map(x=>{const scoped=Array.isArray(x.organization_units)&&x.organization_units.length;return `<article class="u-item"><div class="u-img">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="const parent=this.parentElement;this.remove();parent.innerHTML='<span class=&quot;u-noimg&quot;>BILD NICHT VERFÜGBAR</span>'">`:'<span class="u-noimg">KEIN BILDMATERIAL</span>'}</div><div class="u-item-body"><div class="u-item-title">${esc(x.name)}</div><div class="u-item-meta"><span class="u-class-pill">Klasse ${esc(x.uniform_class)} · ${esc(classInfo[x.uniform_class]?.name||'')}</span>${x.image_url?`<span class="u-image-note">Bild hinterlegt</span>`:''}</div><div class="u-scope"><div class="u-scope-label">Gültigkeit</div>${scoped?x.organization_units.map(v=>`<span class="u-org-chip">${esc(v)}</span>`).join(''):'<span class="u-org-chip">Alle Organisationseinheiten</span>'}</div>${x.description?`<div class="u-item-desc">${esc(x.description)}</div>`:''}${d.canManage?`<div class="u-actions"><button class="u-btn" data-edit="${esc(x.id)}">Bearbeiten</button><button class="u-btn danger" data-delete="${esc(x.id)}">Entfernen</button></div>`:''}</div></article>`}).join(''):'<div class="u-empty" style="grid-column:1/-1">Für deine freigegebenen Klassen und deine Organisationseinheit sind noch keine Uniformteile hinterlegt.</div>';
   $('uniformManageBar').hidden=!d.canManage;
