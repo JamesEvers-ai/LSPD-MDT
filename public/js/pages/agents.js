@@ -225,6 +225,12 @@
     }
 
 
+    function canViewSelectedDuty64() {
+        const agent=state.selectedAgent;
+        const uid=typeof currentUser!=="undefined"?String(currentUser?.id||currentUser?.userId||""):"";
+        return !!agent&&(hasAgentPermission("duty.manage")||(uid!==""&&uid===String(agent.id||agent.userId||"")&&hasAgentPermission("duty.view")));
+    }
+
     function canTerminateSelectedAgent() {
         const agent = state.selectedAgent;
         if (!agent || !hasAgentPermission("officers.terminate")) return false;
@@ -1650,6 +1656,11 @@
         else if (state.modalTab === "sanctions" && state.sanctionsVisible) {
             body.innerHTML = renderSanctionsTab();
         }
+        else if (state.modalTab === "duty64" && canViewSelectedDuty64()) {
+            body.innerHTML=renderTabs("duty64")+'<div class="agents-form"><div class="agents-section"><div class="agents-section-title">Dienstzeiten</div><div id="agentDuty64">Dienstzeiten werden geladen …</div></div></div>';
+            const el=body.querySelector('#agentDuty64'),uid=String(agent.id||agent.userId||'');
+            window.runServer('getDutyHistory',sessionStorage.getItem('fib_mdt_session')||'',{userId:uid}).then(d=>{if(!el.isConnected)return;const hours=s=>{const m=Math.floor(Math.max(0,Number(s)||0)/60);return Math.floor(m/60)+' h '+m%60+' min';};el.innerHTML='<p><strong>Diese Woche:</strong> '+hours(d.totals.weekSeconds)+' · <strong>Dieser Monat:</strong> '+hours(d.totals.monthSeconds)+'</p><p>Letzte '+d.items.length+' Dienste</p>'+d.items.map(r=>'<p>'+escapeHtml(new Date(r.started_at).toLocaleString('de-AT'))+' – '+(r.ended_at?escapeHtml(new Date(r.ended_at).toLocaleString('de-AT')):'Im Dienst')+(r.estimated_start?' (ab Migration)':'')+'</p>').join('');}).catch(e=>{if(el.isConnected)el.textContent=e.message||'Dienstzeiten nicht verfügbar.';});
+        }
         else if (state.modalTab === "history") {
             body.innerHTML = renderHistoryTab();
         }
@@ -1765,6 +1776,7 @@
 
                 <button type="button" class="agents-personnel-tab ${activeTab === "history" ? "active" : ""}" data-personnel-tab="history">Historie</button>
 
+                ${canViewSelectedDuty64() ? `<button type="button" class="agents-personnel-tab ${activeTab === "duty64" ? "active" : ""}" data-personnel-tab="duty64">Dienstzeiten</button>` : ""}
                 ${canTerminateSelectedAgent() ? `<button type="button" class="agents-personnel-tab ${activeTab === "termination" ? "active" : ""}" data-personnel-tab="termination">Kündigung / Austritt</button>` : ""}
 
             </div>

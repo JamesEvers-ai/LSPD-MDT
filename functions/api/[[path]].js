@@ -1,3 +1,5 @@
+import { usedPermissionKeys } from "../_lib/permission-usage.js";
+import { workflowDispatch } from "../_lib/workflows.js";
 import { regulationDispatch } from "../_lib/regulations.js";
 import { isLspdPermission, isFIBClassificationKey } from "../_lib/lspd-permission-boundary.js";
 import { config, db, dbCount, json, readJson, rpc } from "../_lib/supabase.js";
@@ -65,17 +67,7 @@ const MODULES = {
  dispatchbriefing:{table:"fib_dispatch_briefings",view:"patrols.view",manage:"dispatch.briefing.manage",label:"Leitstelleninformationen"},
  logs:{table:"fib_mdt_logs",view:"logs.view",manage:null,label:"Systemprotokolle"}
 };
-const USED_LSPD_PERMISSION_KEYS=new Set([
- "dashboard.view","patrols.view","patrols.create","patrols.edit","patrols.delete","dispatch.briefing.manage",
- "officers.view","officers.edit","officers.deactivate","organization.edit","regulations.view","regulations.manage",
- "announcements.view","announcements.manage","vacations.view","vacations.manage","ifines.view","ifines.manage",
- "vehicles.view","vehicles.manage","uniforms.view","uniforms.manage","armory.view","armory.manage","armory.special.manage",
- "academy.view","academy.manage","wanted.view","wanted.manage","warrants.view","warrants.manage",
- "records.view","records.create","records.edit","records.delete","fines.view","fines.manage",
- "lawyers.view","lawyers.manage","calendar.view","calendar.manage","gangs.evidence.view","gangs.evidence.manage",
- "bonuses.view","bonuses.manage","accounting.view","accounting.manage","logs.view",
- "system.users.view","system.users.manage","system.ranks.view","system.ranks.manage","system.permissions.view","system.permissions.manage"
-]);
+
 function normalizeModuleRow(row){const isLog=Boolean(row.action&&row.module_name);return {...row,title:row.title||row.action||"",description:row.description||row.detail||"",status:isLog?row.action:(row.status||"active"),eventDate:row.event_date||row.created_at||null,metadata:row.metadata||{}};}
 function normalizePersonnelRow(row={}){
  return {...row,
@@ -801,13 +793,15 @@ async function dashboardStatistics(env,au,token,force=false){
 }
 // Notifications: visibility is computed on the server, including department permissions.
 async function notificationFeed(env,au){
- const categories=Object.entries({vacations:"vacations.view",bonuses:"bonuses.view",training:"officers.view",announcements:"announcements.view"}).filter(([,perm])=>effectivePermission(au,perm)).map(([key])=>key);
+ const categories=Object.entries({vacations:"vacations.view",bonuses:"bonuses.view",training:"officers.view",announcements:"announcements.view",applications:"applications.view"}).filter(([,perm])=>effectivePermission(au,perm)).map(([key])=>key);
+ if(au.master)categories.push("registration");
  if(!categories.length)return [];
  const uid=String(au.user.id), select="id,recipient_id,category,title,message,page,created_at", order="created_at.desc,id.desc";
- const privateCategories=categories.filter(c=>c!=="announcements");
+ const sharedCategories=categories.filter(c=>c==="announcements"||c==="registration");
+ const privateCategories=categories.filter(c=>!sharedCategories.includes(c));
  const [own,shared]=await Promise.all([
   privateCategories.length?db(env,"fib_notifications",{query:{select,recipient_id:`eq.${uid}`,category:`in.(${privateCategories.join(",")})`,order,limit:"100"}}):[],
-  categories.includes("announcements")?db(env,"fib_notifications",{query:{select,recipient_id:"is.null",category:"eq.announcements",order,limit:"100"}}):[]
+  sharedCategories.length?db(env,"fib_notifications",{query:{select,recipient_id:"is.null",category:sharedCategories.length===1?`eq.${sharedCategories[0]}`:`in.(${sharedCategories.join(",")})`,order,limit:"100"}}):[]
  ]);
  return [...(own||[]),...(shared||[])].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||String(b.id).localeCompare(String(a.id))).slice(0,100);
 }
@@ -841,6 +835,7 @@ async function dispatchCore(method,args,env,token){
  if(/classif(?:ication|ied)/i.test(method))throw Object.assign(new Error("Diese Funktion gehört nicht zum LSPD MDT."),{status:404});
  const regulation=await regulationDispatch(method,args,env,token,authz);if(regulation!==undefined)return regulation;
  const notice=await notificationDispatch(method,args,env,token);if(notice!==undefined)return notice;
+ const workflow=await workflowDispatch(method,args,env,token,authz);if(workflow!==undefined)return workflow;
  // These legacy reference modules remain live in their original Google Sheets.
  if(SHEET_BACKED_METHODS.has(method)){
   if(method==="getFines") await authz(env,token,"fines.view");
@@ -1329,7 +1324,7 @@ async function dispatchCore(method,args,env,token){
  // System administration
  if(method==="systemGetUsers"){await authz(env,token,"system.users.view");const [us,rs]=await Promise.all([db(env,"users",{query:{select:"id,username,name,rank,active,approved,master,profile_image",order:"name.asc"}}),rankRows(env)]);return (us||[]).map(u=>({...u,rank_name:(rs||[]).find(r=>String(r.id)===String(u.rank)||r.name===u.rank)?.name||u.rank||"Kein Rang"}));}
  if(method==="systemGetUserRanks"||method==="systemGetAllRanks"){await authz(env,token,"system.ranks.view");return await rankRows(env);}
- if(method==="systemGetPermissions"){await authz(env,token,"system.permissions.view");return ((await db(env,"permissions",{query:{select:"*",order:"key.asc"}})||[]).filter(isLspdPermission)).map(permission=>({...permission,used:USED_LSPD_PERMISSION_KEYS.has(String(permission.key||""))}));}
+ if(method==="systemGetPermissions"){await authz(env,token,"system.permissions.view");return ((await db(env,"permissions",{query:{select:"*",order:"key.asc"}})||[]).filter(isLspdPermission)).map(permission=>({...permission,used:usedPermissionKeys.has(String(permission.key||""))}));}
  if(method==="systemGetRankPermissions"){
   await authz(env,token,"system.permissions.view");const [links,perms]=await Promise.all([db(env,"rank_permissions",{query:{select:"permission_id",rank_id:`eq.${text(args[1])}`}}),db(env,"permissions",{query:{select:"id,key",limit:"5000"}})]);const visible=new Set((perms||[]).filter(isLspdPermission).map(p=>String(p.id)));return (links||[]).map(x=>x.permission_id).filter(pid=>visible.has(String(pid)));
  }
@@ -1367,6 +1362,12 @@ async function dispatchCore(method,args,env,token){
    ["personnel_history","id,user_id,action,detail,actor_id,actor_name,created_at"],
    ["personnel_terminations","id,user_id,document_number,public_token_hash,payload,created_by,created_by_name,created_at"],
    ["lspd_service_regulations","id,title,category,content,status,version,updated_at,updated_by,updated_by_name"],
+   ["lspd_duty_sessions","id,user_id,patrol_id,started_at,ended_at,estimated_start"],
+   ["lspd_department_entries","id,organization,kind,title,body,status,due_date,assignee_id,version,updated_at"],
+   ["lspd_application_types","id,title,target_organization,choose_organization,active,instructions"],
+   ["lspd_applications","id,type_id,applicant_id,target_organization,title,body,status,decision_note,created_at,updated_at"],
+   ["fib_notifications","id,recipient_id,category,title,message,page,created_at"],
+   ["fib_notification_reads","user_id,notification_id,read_at"],
    ["lspd_service_regulation_versions","regulation_id,version,title,category,content,status,updated_at,updated_by,updated_by_name"],
    ["fib_records","id,case_number,type,title,subject,status,classification,summary,content,created_at"],
    ["fib_wanted","id,status"],
@@ -1389,7 +1390,7 @@ async function dispatchCore(method,args,env,token){
    ["fib_org_account","id,balance,updated_at,updated_by"],
    ["fib_accounting_entries","id,entry_type,amount,purpose,description,reference_type,reference_id,created_by,created_by_name,created_at"]
   ];
-  const checks=await Promise.all(specs.map(async([table,columns])=>{try{await db(env,table,{query:{select:columns,limit:"0"}});return {table,ok:true};}catch(e){return {table,ok:false,error:String(e?.message||e).slice(0,240)};}}));
+  const checks=[];for(let i=0;i<specs.length;i+=5)checks.push(...await Promise.all(specs.slice(i,i+5).map(async([table,columns])=>{try{await db(env,table,{query:{select:columns,limit:"0"}});return {table,ok:true};}catch(e){return {table,ok:false,error:String(e?.message||e).slice(0,240)};}})));
   return {success:true,checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
  }
  if(method==="systemGetDepartmentPermissions"){
@@ -1565,7 +1566,7 @@ export async function onRequest({request,env}){
    config(env);
    const deep=url.searchParams.get("deep")==="1";
    const required=deep
-    ? ["users","ranks","permissions","rank_permissions","fib_mdt_sessions","fib_records","patrols","fib_wanted","patrol_members","personnel","personnel_notes","personnel_trainings","fib_record_shares","fib_announcements","fib_vacations","fib_internal_fines","fib_internal_fine_catalog","fib_vehicle_catalog","fib_calendar_events","fib_gang_profiles","fib_bonus_entries","fib_mdt_logs","department_permissions","academy_documents","academy_tests","academy_attempts","fib_uniform_catalog","fib_uniform_organization_rules","fib_bonus_payouts","fib_org_account","fib_accounting_entries","patrol_ten_code_settings","patrol_duty_settings","fib_dispatch_briefings","lspd_service_regulations","lspd_service_regulation_versions"]
+    ? ["users","ranks","permissions","rank_permissions","fib_mdt_sessions","fib_records","patrols","fib_wanted","patrol_members","personnel","personnel_notes","personnel_trainings","fib_record_shares","fib_announcements","fib_vacations","fib_internal_fines","fib_internal_fine_catalog","fib_vehicle_catalog","fib_calendar_events","fib_gang_profiles","fib_bonus_entries","fib_mdt_logs","department_permissions","academy_documents","academy_tests","academy_attempts","fib_uniform_catalog","fib_uniform_organization_rules","fib_bonus_payouts","fib_org_account","fib_accounting_entries","patrol_ten_code_settings","patrol_duty_settings","fib_dispatch_briefings","lspd_service_regulations","lspd_service_regulation_versions","lspd_duty_sessions","lspd_department_entries","lspd_application_types","lspd_applications"]
     : ["users","fib_mdt_sessions"];
    const checks=await Promise.all(required.map(async table=>{
     try { await db(env,table,{query:{select:"*",limit:"0"}}); return {table,ok:true}; }

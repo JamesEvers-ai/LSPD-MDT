@@ -1110,3 +1110,9 @@ html body #pageContainer .wanted-page .wanted-bool.yes{background:#e8f4ec!import
 #fibGlobalModalOverlay .wanted-modal-info,#fibGlobalModalOverlay .wanted-modal-help{color:#526a80;font-size:12px;margin-bottom:10px}
 #fibNotificationPanel button:disabled{opacity:.5;cursor:default}
 @media(max-width:650px){#fibGlobalModalOverlay .wanted-modal-form{grid-template-columns:1fr}}
+
+/* v64 – monochrome navigation icons */
+html body .sidebar .nav-icon{color:inherit!important;}
+html body .sidebar .nav-icon svg{width:20px!important;height:20px!important;flex:0 0 20px;display:block;}
+
+.sidebar .lspd-build-version{font-size:10px;text-align:center;color:#d4deea;margin:0 0 6px;letter-spacing:.06em}

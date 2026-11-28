@@ -7,7 +7,7 @@
     Page_Patrols:"patrols.html", Page_Records:"records.html", "Page_Records(2)":"records.html",
     Page_Announcements:"announcements.html", Page_Academy:"academy.html", Page_AcademyDocuments:"academy-documents.html", Page_AcademyTests:"academy-tests.html", Page_AcademyResults:"academy-results.html", Page_Vacations:"vacations.html", Page_IFines:"ifines.html", Page_VehicleCatalog:"vehicle-catalog.html", Page_UniformCatalog:"uniform-catalog.html", Page_Armory:"armory.html",
     Page_Fines:"fines.html", Page_Lawyers:"lawyers.html", Page_Warrants:"warrants.html",
-    Page_Regulations:"regulations.html", Page_Organization:"organization.html", Page_Wanted:"wanted.html", Page_Calendar:"calendar.html", Page_Gangs:"gangs.html", Page_Bonuses:"bonuses.html", Page_Logs:"logs.html"
+    Page_DutyHistory:"duty-history.html", Page_Workspace:"workspace.html", Page_Applications:"applications.html", Page_Regulations:"regulations.html", Page_Organization:"organization.html", Page_Wanted:"wanted.html", Page_Calendar:"calendar.html", Page_Gangs:"gangs.html", Page_Bonuses:"bonuses.html", Page_Logs:"logs.html"
   };
   const templateCache = new Map();
   const templateInflight = new Map();
@@ -20,7 +20,7 @@
   const LIVE_OR_AUTH_READS = new Set([
     "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
     "getDashboardStats", "getDashboardStatistics", "getActivePatrols",
-    "getLivePatrols", "getCurrentSession", "getNotifications", "getRegulations", "getRegulation", "getRegulationHistory", "getRegulationVersion",
+    "getLivePatrols", "getCurrentSession", "getNotifications", "getDutyHistory", "getWorkspace", "getApplications", "getApplicationTypes", "getRegulations", "getRegulation", "getRegulationHistory", "getRegulationVersion",
     "getWarrantStatistics", "getRecords", "getRecord", "getRecordShares", "getEquipmentCatalog", "getEquipmentSpecialAccess", "getVacationRequests", "getFinanceAccess", "getBonusData", "getAccountingData", "getPersonnelFileBundle", "getPersonnelHistory"
   ]);
   let lastToken = null;
@@ -103,6 +103,7 @@
     else if(key && requestCacheEpoch === cacheEpoch){
       const ttl = PREFETCHABLE_SHEET_READS.has(method) ? PREFETCH_DATA_TTL_MS : DATA_TTL_MS;
       dataCache.set(key,{value:payload,expiresAt:Date.now()+ttl});
+      if(dataCache.size>100) dataCache.delete(dataCache.keys().next().value);
     }
     if(method==="logout") { clearDataCache(); lastToken=null; }
     return payload;
@@ -129,7 +130,5 @@
     getPageTemplateStatus:()=>({loaded:templateCache.size,total:new Set(Object.values(pages)).size}),
     refresh:async method=>{ if(method){for(const key of dataCache.keys()) if(key.includes(`\u0000${method}\u0000`)) dataCache.delete(key);} else clearDataCache(); }
   };
-  // Warm every static page template immediately. First navigation can use this cache.
-  const warm=()=>preloadPages().catch(error=>console.warn("[LSPD MDT] Vorladen der Seitentemplates fehlgeschlagen:",error));
-  if(typeof requestIdleCallback==="function")requestIdleCallback(warm,{timeout:2500});else setTimeout(warm,1200);
+  // Templates are loaded on demand, then cached for the session.
 })();

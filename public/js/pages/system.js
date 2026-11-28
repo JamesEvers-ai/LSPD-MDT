@@ -5631,7 +5631,7 @@ function createRankFromModal() {
 
                 <td>
                   <span class="system-badge ${used ? 'success' : 'warning'}">
-                    ${used ? 'Verwendet' : 'Aktuell ungenutzt'}
+                    ${used ? 'Code-Referenz' : 'Kein statischer Treffer'}
                   </span>
                 </td>
 

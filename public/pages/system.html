@@ -8003,6 +8003,8 @@ function createRankFromModal() {
                   ${escapeHtml(category)}
                 </td>
 
+                <td><span class="system-badge ${permission.used === true ? 'success' : 'warning'}">${permission.used === true ? 'Code-Referenz' : 'Kein statischer Treffer'}</span></td>
+
                 <td>
 
                   <button
