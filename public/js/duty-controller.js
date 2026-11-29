@@ -35,10 +35,12 @@
   }
   let configPromise=null;
   async function loadConfig(){
+    if(!token()||window.__fibSessionReady===false)return null;
     if(configPromise)return configPromise;
     configPromise=(async()=>{
       const configToken=token();
       await waitForCloudApi();
+      if(configToken!==token()||!configToken)return null;
       const result=await window.runServer('getPatrolDutyConfig');
       if(!result||result.success===false)throw new Error('Dienst-Konfiguration nicht verfügbar.');
       if(configToken!==token())return result;
@@ -47,9 +49,9 @@
       if(!onDuty&&!options.tenCode.includes(state.tenCode))state.tenCode=options.tenCode[0]||'';
       window.__FIB_PATROL_DUTY_CONFIG__=result;update();return result;
     })();
-    try{return await configPromise;}catch(error){configPromise=null;throw error;}
+    const task=configPromise;try{return await task;}catch(error){if(configPromise===task)configPromise=null;throw error;}
   }
-  function token(){return sessionStorage.getItem('fib_mdt_session')||sessionStorage.getItem('lspd_mdt_session')||'';}
+  function token(){return sessionStorage.getItem('fib_mdt_session')||'';}
   function report(error){const message=error?.message||String(error);if(window.MDT?.notify?.error)window.MDT.notify.error('Fehler',message);else console.error(message);}
   function success(message){if(window.MDT?.notify?.success)window.MDT.notify.success('Erfolgreich',message);}
   function adopt(patrol){
@@ -61,8 +63,8 @@
   // Single global sync loop. A mounted dispatch page consumes its revision event;
   // no second polling loop or cached live response is required.
   async function sync(force=false){
-    const t=token(), dispatch=!!document.getElementById('patrolsList');
-    if(t!==session){session=t;generation++;configPromise=null;lastSync=0;profileSyncAt=0;syncing=false;saving=false;pendingSync=false;reset();if(t)loadConfig().catch(console.warn);}
+    const t=window.__fibSessionReady===false?'':token(), dispatch=!!document.getElementById('patrolsList');
+    if(t!==session){session=t;generation++;configPromise=null;lastSync=0;profileSyncAt=0;syncing=false;saving=false;pendingSync=false;reset();if(t)loadConfig().catch(error=>{if(t===token()&&error.status!==401&&error.status!==403)console.warn(error);});}
     if(!t||typeof window.runServer!=='function')return;
     if(saving||syncing){if(force)pendingSync=true;return;}
     if(!force&&document.visibilityState!=='visible')return;
@@ -136,6 +138,8 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync(true);});
   window.addEventListener('focus',()=>{if(document.visibilityState==='visible')sync(true);});
   window.setInterval(()=>{if(token()!==session||document.visibilityState==='visible')sync();},1000);
+  window.addEventListener("fib-mdt:session-ready",()=>sync(true));
+  window.addEventListener("fib-mdt:session-cleared",()=>{close();sync(true);});
   window.fibGetPatrolDutyConfig=loadConfig;
   window.FIBDuty={refresh:()=>sync(true)};
 })();

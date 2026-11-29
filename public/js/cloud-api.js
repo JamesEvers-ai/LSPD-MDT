@@ -24,6 +24,17 @@
     "getWarrantStatistics", "getRecords", "getRecord", "getRecordShares", "getEquipmentCatalog", "getEquipmentSpecialAccess", "getVacationRequests", "getFinanceAccess", "getBonusData", "getAccountingData", "getPersonnelFileBundle", "getPersonnelHistory"
   ]);
   let lastToken = null;
+  const publicMethods = new Set(["login","requestAccount","getExternalRecord"]);
+  function sessionError(){return err({message:"Deine Sitzung ist abgelaufen. Bitte erneut anmelden.",code:"SESSION_INVALID"},401);}
+  function isSessionError(error){return error?.status===401&&(error.code==="SESSION_INVALID"||(!error.code&&/^(Deine )?Sitzung (ist )?abgelaufen/i.test(error.message||"")));}
+  function invalidateSession(token){
+    if(!token||getToken()!==token)return;
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem("lspd_mdt_session");
+    clearDataCache();inflightReads.clear();lastToken=null;
+    window.dispatchEvent(new CustomEvent("fib-mdt:session-invalid",{detail:{message:"Deine Sitzung ist abgelaufen. Bitte erneut anmelden."}}));
+  }
+  window.addEventListener("fib-mdt:session-cleared",()=>{clearDataCache();inflightReads.clear();lastToken=null;});
 
   function err(payload,status){ const e=new Error(payload?.message||payload?.error||`API-Fehler (HTTP ${status})`); e.status=status; e.code=payload?.code; return e; }
   function getToken(){ return sessionStorage.getItem(TOKEN_KEY)||""; }
@@ -67,6 +78,8 @@
     }
 
     const token=getToken();
+    const protectedCall=!publicMethods.has(method);
+    if(protectedCall&&!token)throw sessionError();
     if(lastToken!==null && token!==lastToken) clearDataCache();
     lastToken=token;
     const authRoutes={login:"login",requestAccount:"register",getCurrentUser:"session",getSessionInfo:"session-info",getMyPermissions:"permissions",logout:"logout",changeOwnPassword:"password",uploadOwnProfileImage:"profile-image",removeOwnProfileImage:"profile-image/remove"};
@@ -86,7 +99,8 @@
         body:JSON.stringify(/^academy/.test(method)?{method,args,token}:{args,token})
       });
       let payload={}; try{payload=await response.json()}catch{}
-      if(!response.ok) throw err(payload,response.status);
+      if(!response.ok){const error=err(payload,response.status);if(protectedCall&&isSessionError(error))invalidateSession(token);throw error;}
+      if(protectedCall&&getToken()!==token)throw sessionError();
       return payload;
     })();
     if(key) inflightReads.set(key,requestTask);
@@ -112,7 +126,7 @@
     if(p==="withSuccessHandler") return fn=>{success=fn;return proxy};
     if(p==="withFailureHandler") return fn=>{failure=fn;return proxy};
     if(p==="then") return undefined;
-    return (...args)=>{used=true;invoke(String(p),args).then(v=>{if(typeof success==="function")success(v)}).catch(e=>{if(typeof failure==="function")failure(e);else console.error("LSPD MDT API",e)});};
+    return (...args)=>{used=true;const method=String(p),t=getToken(),isPublic=publicMethods.has(method)||method==="include";invoke(method,args).then(v=>{if((isPublic||t===getToken())&&typeof success==="function")success(v)}).catch(e=>{if(!isPublic&&t!==getToken())return;if(typeof failure==="function")failure(e);else if(!isSessionError(e))console.error("LSPD MDT API",e)});};
   }});return proxy;}
   const api={};
   Object.defineProperty(api,"run",{get:makeRunner});

@@ -23,7 +23,8 @@ export async function db(env, table, { method = "GET", query = {}, body, prefer 
   try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = raw; }
   if (!response.ok) {
     const error = new Error(parsed?.message || parsed?.details || parsed?.hint || `Supabase-Fehler HTTP ${response.status}`);
-    error.status = response.status;
+    error.status = response.status === 401 ? 502 : response.status;
+    error.code = parsed?.code;
     throw error;
   }
   return parsed;

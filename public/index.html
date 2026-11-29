@@ -805,7 +805,7 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <title>LSPD MDT · v66</title>
+  <title>LSPD MDT · v67</title>
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=370">
   <link rel="shortcut icon" href="/favicon.ico?v=370">
@@ -2817,7 +2817,7 @@
     @media(max-width:650px) { .fib-duty-picker { right:8px; width:calc(100vw - 16px); max-height:68vh; } .fib-duty-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
 
-  <script src="/js/cloud-api.js?v=64" defer></script>
+  <script src="/js/cloud-api.js?v=67" defer></script>
 <script src="/js/mdt-rich-text.js?v=3.73" defer></script>
 <link rel="stylesheet" href="/lspd-design.css?v=64">
 <link rel="stylesheet" href="/lspd-catalogs-v51.css?v=53">
@@ -3247,7 +3247,7 @@
 
 
       <div class="sidebar-user">
-        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v66</div>
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v67</div>
 
         <div
           class="user-card"
@@ -3599,6 +3599,11 @@
        ===================================================== */
 
     let sessionToken = null;
+    window.__fibSessionReady = false;
+    window.addEventListener("fib-mdt:session-invalid", event=>{
+      clearSession();showLogin();hideSessionLoadingScreen();
+      showLoginError(event.detail?.message || "Deine Sitzung ist abgelaufen. Bitte erneut anmelden.");
+    });
 
     let currentUser = null;
 
@@ -4626,9 +4631,11 @@ const NAVIGATION = [
             myDepartment = String(result.department || "");
 
 
+            window.__fibSessionReady = true;
             showApplication();
 
             buildSidebar();
+            window.dispatchEvent(new CustomEvent("fib-mdt:session-ready"));
 
             updateUserInterface();
 
@@ -7466,6 +7473,9 @@ const NAVIGATION = [
        ===================================================== */
 
     function clearSession() {
+      window.__fibSessionReady = false;
+      window.__fibPageLifecycle?.cleanup();
+      window.FIB_MDT_MODAL?.close();
 
       /*
        * Live-Session-Synchronisierung beenden.
@@ -7498,7 +7508,7 @@ const NAVIGATION = [
 
       myPermissions =
         [];
-
+      myDepartmentPermissions=[];myDepartmentScopedPermissions=[];myDepartment="";
 
       isMaster =
         false;
@@ -7511,6 +7521,8 @@ const NAVIGATION = [
       sessionStorage.removeItem(
         "fib_mdt_session"
       );
+      sessionStorage.removeItem("lspd_mdt_session");
+      window.dispatchEvent(new CustomEvent("fib-mdt:session-cleared"));
 
 
       /*
@@ -8184,7 +8196,7 @@ const NAVIGATION = [
   window.setInterval(function () {
     // Patrols have their own, shorter live-sync loop. Avoid doubling the
     // request rate on that page with the generic global refresh.
-    if (document.getElementById("patrolsList")) return;
+    if (!window.__fibSessionReady || !sessionStorage.getItem("fib_mdt_session") || document.getElementById("patrolsList")) return;
     if (safeToRefresh()) window.dispatchEvent(new CustomEvent("fib-mdt:refresh-request", {detail:{source:"poll", at:Date.now()}}));
   }, 60000);
   // Successful writes emit `fib-mdt:data-changed`; active page modules subscribe directly.
@@ -8400,7 +8412,7 @@ const NAVIGATION = [
 
 
 
-<script src="/js/duty-controller.js?v=57" defer></script>
+<script src="/js/duty-controller.js?v=67" defer></script>
 
 
 <script>
@@ -8423,7 +8435,7 @@ const NAVIGATION = [
 })();</script>
 
 <aside id="fibNotificationPanel" hidden aria-label="Benachrichtigungen"><header><strong>Benachrichtigungen</strong><button type="button" id="fibNotificationClose" aria-label="Schließen">×</button></header><div class="fib-notice-tools"><span id="fibNotificationSummary">Wird geladen …</span><button type="button" id="fibNotificationReadAll">Alle als gelesen</button></div><div id="fibNotificationList" aria-live="polite"></div></aside>
-<script src="/js/notification-center.js?v=64" defer></script>
+<script src="/js/notification-center.js?v=67" defer></script>
 </body>
 
 </html>
