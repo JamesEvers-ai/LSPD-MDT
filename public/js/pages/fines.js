@@ -1860,7 +1860,49 @@
        EVENTS
        ========================================================= */
 
+    function bindMirandaEvents() {
+        const toggle = mountedPage?.querySelector("#mirandaToggle");
+        const copy = mountedPage?.querySelector("#mirandaCopy");
+        const body = mountedPage?.querySelector("#mirandaBody");
+        const feedback = mountedPage?.querySelector("#mirandaStatus");
+        if (!toggle || !copy || !body || !feedback || copy.dataset.bound) return;
+        copy.dataset.bound = "1";
+        const show = (visible) => {
+            body.hidden = !visible;
+            toggle.setAttribute("aria-expanded", String(visible));
+            toggle.textContent = visible ? "Text ausblenden" : "Text anzeigen";
+        };
+        toggle.addEventListener("click", () => show(body.hidden));
+        copy.addEventListener("click", async () => {
+            const value = Array.from(body.querySelectorAll("p"), p => p.textContent.trim()).join("\n\n");
+            copy.disabled = true;
+            feedback.textContent = "";
+            try {
+                let copied = false;
+                if (navigator.clipboard?.writeText) {
+                    try { await navigator.clipboard.writeText(value); copied = true; } catch (_) {}
+                }
+                if (!mountedPage.isConnected) return;
+                if (!copied) {
+                    const field = document.createElement("textarea");
+                    field.value = value; field.readOnly = true;
+                    field.style.cssText = "position:fixed;left:0;top:0;opacity:0;pointer-events:none;";
+                    mountedPage.appendChild(field);
+                    try { field.focus(); field.select(); copied = document.execCommand("copy") === true; } catch (_) {} finally { field.remove(); }
+                }
+                if (copied) { feedback.textContent = "Rechtsbelehrung kopiert."; }
+                else {
+                    show(true);
+                    const selection = window.getSelection();
+                    if (selection) { const range = document.createRange(); range.selectNodeContents(body); selection.removeAllRanges(); selection.addRange(range); }
+                    feedback.textContent = "Automatisches Kopieren nicht möglich. Bitte den markierten Text mit Strg+C kopieren.";
+                }
+            } finally { copy.disabled = false; }
+        });
+    }
+
     function bindFinesEvents() {
+        bindMirandaEvents();
 
         const searchInput =
             document.getElementById(

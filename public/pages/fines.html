@@ -1447,6 +1447,17 @@
 
 }
 
+
+/* Miranda: local reference, no data dependency. */
+html body #pageContainer #finesPage .miranda-card{margin:14px 0;padding:14px 16px;background:#fff;border:1px solid #cbd9e7;border-left:3px solid #3276aa;border-radius:9px;color:#18324e;box-sizing:border-box}
+html body #pageContainer #finesPage .miranda-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+html body #pageContainer #finesPage .miranda-head h2{font-size:16px;line-height:1.35;color:#173b60!important;margin:0;font-weight:750}
+html body #pageContainer #finesPage .miranda-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html body #pageContainer #finesPage .miranda-actions button{min-height:36px;padding:7px 12px;border:1px solid #a9c1d9;border-radius:6px;background:#eaf2fa!important;color:#173b60!important;font:650 13px/1.3 system-ui,sans-serif;cursor:pointer;white-space:normal}
+html body #pageContainer #finesPage .miranda-actions button:hover{background:#dcebf7!important}html body #pageContainer #finesPage .miranda-actions button:focus-visible{outline:2px solid #24679d;outline-offset:2px}
+html body #pageContainer #finesPage .miranda-body{max-width:100%;font-size:14px;line-height:1.6;color:#18324e!important;padding-top:10px;border-top:1px solid #e0e8f0;margin-top:12px;overflow-wrap:anywhere;user-select:text}
+html body #pageContainer #finesPage .miranda-body p{margin:0 0 10px;color:#18324e!important}html body #pageContainer #finesPage .miranda-body p:last-child{margin-bottom:0;font-weight:650}
+html body #pageContainer #finesPage .miranda-body[hidden]{display:none!important}html body #pageContainer #finesPage .miranda-status{font-size:12px;color:#345a79!important;margin-top:6px}html body #pageContainer #finesPage .miranda-status:empty{display:none}
 </style>
 
 
@@ -1521,6 +1532,23 @@
                     berücksichtigen.
 
                 </div>
+    <section class="miranda-card" aria-labelledby="mirandaTitle">
+        <div class="miranda-head">
+            <h2 id="mirandaTitle">Miranda Warning – Rechtsbelehrung</h2>
+            <div class="miranda-actions">
+                <button id="mirandaToggle" type="button" aria-expanded="false" aria-controls="mirandaBody">Text anzeigen</button>
+                <button id="mirandaCopy" type="button">Rechtsbelehrung kopieren</button>
+            </div>
+        </div>
+        <div class="miranda-body" id="mirandaBody" hidden>
+            <p>Sie haben das Recht zu schweigen. Sie sind nicht verpflichtet, sich zu den gegen Sie erhobenen Tatvorwürfen zu äußern.</p>
+            <p>Alles, was Sie sagen, kann vor Gericht gegen Sie verwendet werden.</p>
+            <p>Sofern Ihnen ein Verbrechen zur Last gelegt wird, haben Sie das Recht, einen Rechtsanwalt hinzuzuziehen und auf dessen Anwesenheit während einer Vernehmung zu bestehen.</p>
+            <p>Sollten Sie über keinen eigenen Rechtsanwalt verfügen, wird Ihnen ein Pflichtverteidiger gestellt.</p>
+            <p>Haben Sie die Ihnen soeben mitgeteilten Rechte verstanden?</p>
+        </div>
+        <div class="miranda-status" id="mirandaStatus" role="status" aria-live="polite"></div>
+    </section>
         <!-- =====================================================
              SEARCH
              ====================================================== -->
@@ -3473,7 +3501,49 @@
        EVENTS
        ========================================================= */
 
+    function bindMirandaEvents() {
+        const toggle = mountedPage?.querySelector("#mirandaToggle");
+        const copy = mountedPage?.querySelector("#mirandaCopy");
+        const body = mountedPage?.querySelector("#mirandaBody");
+        const feedback = mountedPage?.querySelector("#mirandaStatus");
+        if (!toggle || !copy || !body || !feedback || copy.dataset.bound) return;
+        copy.dataset.bound = "1";
+        const show = (visible) => {
+            body.hidden = !visible;
+            toggle.setAttribute("aria-expanded", String(visible));
+            toggle.textContent = visible ? "Text ausblenden" : "Text anzeigen";
+        };
+        toggle.addEventListener("click", () => show(body.hidden));
+        copy.addEventListener("click", async () => {
+            const value = Array.from(body.querySelectorAll("p"), p => p.textContent.trim()).join("\n\n");
+            copy.disabled = true;
+            feedback.textContent = "";
+            try {
+                let copied = false;
+                if (navigator.clipboard?.writeText) {
+                    try { await navigator.clipboard.writeText(value); copied = true; } catch (_) {}
+                }
+                if (!mountedPage.isConnected) return;
+                if (!copied) {
+                    const field = document.createElement("textarea");
+                    field.value = value; field.readOnly = true;
+                    field.style.cssText = "position:fixed;left:0;top:0;opacity:0;pointer-events:none;";
+                    mountedPage.appendChild(field);
+                    try { field.focus(); field.select(); copied = document.execCommand("copy") === true; } catch (_) {} finally { field.remove(); }
+                }
+                if (copied) { feedback.textContent = "Rechtsbelehrung kopiert."; }
+                else {
+                    show(true);
+                    const selection = window.getSelection();
+                    if (selection) { const range = document.createRange(); range.selectNodeContents(body); selection.removeAllRanges(); selection.addRange(range); }
+                    feedback.textContent = "Automatisches Kopieren nicht möglich. Bitte den markierten Text mit Strg+C kopieren.";
+                }
+            } finally { copy.disabled = false; }
+        });
+    }
+
     function bindFinesEvents() {
+        bindMirandaEvents();
 
         const searchInput =
             document.getElementById(
