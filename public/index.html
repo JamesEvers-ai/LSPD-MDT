@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<script src="/js/desktop-access.js?v=70"></script>
 <style>
 
 /* =========================================================
@@ -805,7 +806,7 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <title>LSPD MDT · v68</title>
+  <title>LSPD MDT · v70</title>
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=370">
   <link rel="shortcut icon" href="/favicon.ico?v=370">
@@ -2820,6 +2821,7 @@
   <script src="/js/cloud-api.js?v=67" defer></script>
 <script src="/js/mdt-rich-text.js?v=3.73" defer></script>
 <link rel="stylesheet" href="/lspd-design.css?v=64">
+<link rel="stylesheet" href="/lspd-page-guide.css?v=69">
 <link rel="stylesheet" href="/lspd-catalogs-v51.css?v=53">
   <link rel="stylesheet" href="/lspd-workspace.css?v=3.75">
 
@@ -3247,7 +3249,7 @@
 
 
       <div class="sidebar-user">
-        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v68</div>
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v70</div>
 
         <div
           class="user-card"
@@ -3304,11 +3306,9 @@
 
       <header class="topbar">
 
-        <div
-          id="pageTitle"
-          class="page-title"
-        >
-          Dashboard
+        <div class="lspd-page-heading">
+          <div id="pageTitle" class="page-title">Dashboard</div>
+          <button type="button" id="lspdPageHelp" hidden title="Kurzanleitung" aria-label="Kurzanleitung öffnen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 4.9 2.3c-1.6 1-2 1.6-2 3M12 17.5h.01"/></svg></button>
         </div>
 
         <div class="fib-own-status-strip" id="fibOwnStatusStrip" aria-label="Eigener Leitstellenstatus" aria-live="polite">
@@ -5319,6 +5319,22 @@ const NAVIGATION = [
 
               pageLoadInProgress =
                 false;
+
+              // Only show help for a successfully rendered, still accessible page.
+              const guideUserId = String(currentUser?.id || "");
+              const guidePageId = pageAtRequestTime;
+              const guideItem = findNavigationItem(guidePageId);
+              if (guideItem) {
+                window.LSPDPageGuide?.pageReady({
+                  account: guideUserId,
+                  pageId: guidePageId,
+                  title: guideItem.title,
+                  hasPermission: permission => hasPermission(permission),
+                  isCurrent: () => currentUser?.id === guideUserId &&
+                    currentPage === guidePageId && currentLoadedPageFile === fileName &&
+                    !pageLoadInProgress && canAccessNavigation(guideItem)
+                });
+              }
 
 
             } catch (
@@ -7621,6 +7637,7 @@ const NAVIGATION = [
     function showPageError(
       message
     ) {
+      window.LSPDPageGuide?.reset();
 
       const container =
         document.getElementById(
@@ -8186,6 +8203,7 @@ const NAVIGATION = [
     document.addEventListener(type, function () { lastInteraction = Date.now(); }, true);
   });
   function safeToRefresh() {
+    if (document.getElementById("lspdPageGuide")?.open) return false;
     const modal = document.getElementById("fibGlobalModalOverlay");
     if (modal && modal.classList.contains("open")) return false;
     if (Date.now() - lastInteraction < 5000) return false;
@@ -8436,6 +8454,12 @@ const NAVIGATION = [
 
 <aside id="fibNotificationPanel" hidden aria-label="Benachrichtigungen"><header><strong>Benachrichtigungen</strong><button type="button" id="fibNotificationClose" aria-label="Schließen">×</button></header><div class="fib-notice-tools"><span id="fibNotificationSummary">Wird geladen …</span><button type="button" id="fibNotificationReadAll">Alle als gelesen</button></div><div id="fibNotificationList" aria-live="polite"></div></aside>
 <script src="/js/notification-center.js?v=67" defer></script>
+<dialog id="lspdPageGuide" aria-labelledby="lspdGuideTitle" aria-describedby="lspdGuideIntro">
+  <div class="guide-head"><div><span class="guide-kicker">LSPD MDT · Kurzanleitung</span><h2 id="lspdGuideTitle"></h2></div><button type="button" class="guide-close" id="lspdGuideClose" aria-label="Kurzanleitung schließen">×</button></div>
+  <div class="guide-content"><p id="lspdGuideIntro"></p><ol id="lspdGuideSteps"></ol><section id="lspdGuideAdmin" hidden><h3>Zusätzliche Verwaltungsfunktionen</h3><ul id="lspdGuideOptional"></ul></section></div>
+  <div class="guide-footer"><p>Du kannst die Anleitung jederzeit über das Fragezeichen neben dem Seitentitel erneut öffnen.</p><button type="button" id="lspdGuideDone">Verstanden</button></div>
+</dialog>
+<script src="/js/page-guide.js?v=69" defer></script>
 </body>
 
 </html>

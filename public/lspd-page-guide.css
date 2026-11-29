@@ -1,0 +1,30 @@
+/* Small help surface, isolated from existing MDT modals and global table styles. */
+.lspd-page-heading{display:flex;align-items:center;gap:8px;min-width:0;flex-shrink:0;max-width:100%}
+#lspdPageHelp[hidden],#lspdGuideAdmin[hidden]{display:none!important}
+#lspdPageHelp{display:inline-grid;place-items:center;flex:0 0 30px;width:30px;height:30px;padding:0!important;background:#f0f5fa!important;border:1px solid #c9d8e6!important;border-radius:7px!important;color:#285d89!important;cursor:pointer;box-shadow:none!important}
+#lspdPageHelp:hover{background:#e2edf7!important;border-color:#94b3ce!important}
+#lspdPageGuide{box-sizing:border-box;width:min(560px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 28px);margin:auto;padding:0;border:1px solid #c8d8e7;border-radius:13px;background:#fff;color:#18324e;box-shadow:0 20px 70px #112c4840;font:14px/1.5 system-ui,sans-serif;overflow:auto;overscroll-behavior:contain}
+#lspdPageGuide:not([open]){display:none!important}
+#lspdPageGuide::backdrop{background:rgba(15,35,56,.48)}
+#lspdPageGuide *{box-sizing:border-box}
+#lspdPageGuide .guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:19px 22px 18px;background:linear-gradient(115deg,#112c48,#1d507c);border-left:4px solid #e8bf37;color:#fff}
+#lspdPageGuide .guide-kicker{display:block;color:#ffdb70!important;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;margin-bottom:4px}
+#lspdPageGuide h2{color:#fff!important;font-size:23px;line-height:1.25;font-weight:750;margin:0;overflow-wrap:anywhere}
+#lspdPageGuide .guide-close{flex:0 0 32px;width:32px;height:32px;display:grid;place-items:center;color:#fff!important;background:#ffffff16!important;border:1px solid #ffffff44!important;border-radius:7px;font:24px/1 system-ui,sans-serif;padding:0;cursor:pointer}
+#lspdPageGuide .guide-content{padding:18px 22px 12px}
+#lspdPageGuide #lspdGuideIntro{font-size:14px;color:#405a72;margin:0 0 13px}
+#lspdPageGuide ol,#lspdPageGuide ul{padding:0;margin:0;list-style:none;display:grid;gap:12px}
+#lspdPageGuide ol{counter-reset:guide-step}
+#lspdPageGuide li{position:relative;padding-left:34px;margin:0;min-width:0}
+#lspdPageGuide ol li::before{counter-increment:guide-step;content:counter(guide-step);position:absolute;top:0;left:0;width:25px;height:25px;display:grid;place-items:center;background:#e8f0f8;border:1px solid #d5e4f0;border-radius:7px;color:#235986;font-weight:750;font-size:12px}
+#lspdPageGuide ul li::before{content:'';position:absolute;left:10px;top:8px;width:6px;height:6px;border-radius:50%;background:#2868a9}
+#lspdPageGuide li strong{font-size:14px;color:#173b60;font-weight:750;display:block;margin-bottom:2px}
+#lspdPageGuide li p{font-size:13px;line-height:1.5;color:#465d74;margin:0;overflow-wrap:anywhere}
+#lspdPageGuide #lspdGuideAdmin{border-top:1px solid #e1e9f1;margin-top:16px;padding-top:12px}
+#lspdPageGuide h3{margin:0 0 10px;font-size:11px;letter-spacing:.07em;color:#58718a;text-transform:uppercase}
+#lspdPageGuide .guide-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #e1e9f1;background:#f6f9fc;padding:14px 22px}
+#lspdPageGuide .guide-footer p{color:#567087;font-size:12px;max-width:280px;margin:0}
+#lspdPageGuide #lspdGuideDone{color:#fff!important;background:#1f537f!important;border:1px solid #1f537f!important;padding:9px 18px;font:700 13px/1.3 system-ui,sans-serif;min-height:36px;border-radius:7px;cursor:pointer;margin-left:auto}
+#lspdPageGuide #lspdGuideDone:hover{background:#174266!important}
+#lspdPageHelp:focus-visible,#lspdPageGuide button:focus-visible{outline:2px solid #3383bd!important;outline-offset:3px}
+@media(max-width:620px){.lspd-page-heading{flex-shrink:1}.lspd-page-heading .page-title{overflow-wrap:anywhere}.lspd-page-heading #lspdPageHelp{flex-shrink:0}#lspdPageGuide .guide-head,#lspdPageGuide .guide-content,#lspdPageGuide .guide-footer{padding-left:16px;padding-right:16px}}
