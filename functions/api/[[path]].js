@@ -1,3 +1,4 @@
+import {primaryFor,validatePrimary,leadershipScopes,directScopes} from "../_lib/organization-hierarchy.js";
 import { usedPermissionKeys } from "../_lib/permission-usage.js";
 import { workflowDispatch } from "../_lib/workflows.js";
 import { regulationDispatch } from "../_lib/regulations.js";
@@ -72,6 +73,7 @@ function normalizeModuleRow(row){const isLog=Boolean(row.action&&row.module_name
 function normalizePersonnelRow(row={}){
  return {...row,
   userId:row.user_id??row.userId??"",
+  primaryDivision:primaryFor(row),
   serviceNumber:row.service_number??row.serviceNumber??"",
   callSign:row.call_sign??row.callSign??"",
   entryDate:row.entry_date??row.entryDate??"",
@@ -290,7 +292,7 @@ async function uniformDispatch(method,args,env,token){
   if(method==="getUniformCatalog"){
     const au=await authz(env,token,"uniforms.view");
     const [personnelRows,ranks,rules,items]=await Promise.all([
-      db(env,"personnel",{query:{select:"user_id,department,unit,call_sign,service_number",user_id:`eq.${au.user.id}`,limit:"1"}}),
+      db(env,"personnel",{query:{select:"user_id,department,unit,primary_division,call_sign,service_number",user_id:`eq.${au.user.id}`,limit:"1"}}),
       rankRows(env),
       db(env,"fib_uniform_organization_rules",{query:{select:"id,organization_unit,regular_class,supplementary_classes,source_note",order:"organization_unit.asc",limit:"100"}}),
       db(env,"fib_uniform_catalog",{query:{select:"id,name,uniform_class,description,image_url,organization_units,active,created_at,updated_at",active:"eq.true",order:"uniform_class.asc,name.asc",limit:"500"}})
@@ -298,8 +300,11 @@ async function uniformDispatch(method,args,env,token){
     const person=personnelRows?.[0]||{};
     const rank=ranks?.find(r=>String(r.id)===String(au.user.rank))||ranks?.find(r=>String(r.name)===String(au.user.rank));
     const department=text(person.department),unit=text(person.unit);
+    function uniformSelection(person){
+    try{validatePrimary(person);}catch(_){return {rule:null,items:[]};}
+    const department=text(person.department),unit=text(person.unit);
     const normalize=v=>String(v||"").trim().toLowerCase().replace(/\s*[–—-]\s*/g," – ").replace(/\s+/g," ");
-    const dept=normalize(department),sub=normalize(unit);
+    const dept=normalize(department),sub=normalize(unit),primary=normalize(primaryFor(person));
     // Match existing organization rules, not rank or callsign. A specific unit
     // takes priority over a broader division; do not invent missing class rules.
     const aliases={
@@ -322,6 +327,13 @@ async function uniformDispatch(method,args,env,token){
     // The personnel catalogue uses Patrol Unit as well as Patrol Division.
     // Only resolve to Central/Northern when that parent is actually recorded.
     if(["central division","northern division"].includes(dept)&&["patrol unit","patrol division"].includes(sub))combined.push(`${dept} – patrol division`);
+    if(["central division","northern division"].includes(primary)){
+      const branchCandidates=[];
+      for(const value of [sub,dept])if(["patrol division","patrol unit","investigative division","detective bureau"].includes(value))branchCandidates.push(`${primary} – ${value}`);
+      if([dept,sub].some(x=>["patrol division","patrol unit"].includes(x)))branchCandidates.push(`${primary} – patrol division`);
+      if([dept,sub].some(x=>["investigative division","detective bureau"].includes(x)))branchCandidates.push(`${primary} – investigative division`);
+      combined.unshift(...branchCandidates);
+    }
     const candidates=[...combined,...equivalents(sub),...equivalents(dept)].filter(Boolean);
     const rulesByOrganization=new Map((rules||[]).map(r=>[normalize(r.organization_unit),r]));
     let rule=candidates.map(v=>rulesByOrganization.get(v)).find(Boolean)||null;
@@ -329,7 +341,7 @@ async function uniformDispatch(method,args,env,token){
     // rules. If only a generic patrol affiliation is stored, use those classes
     // only when both configured rows agree. Never inherit either parent scope.
     const genericPatrol=["patrol unit","patrol division"];
-    if(!rule&&genericPatrol.includes(sub||dept)&&(!dept||genericPatrol.includes(dept))){
+    if(!rule&&!primary&&genericPatrol.includes(sub||dept)&&(!dept||genericPatrol.includes(dept))){
       const central=rulesByOrganization.get("central division – patrol division"),north=rulesByOrganization.get("northern division – patrol division");
       const classSignature=r=>JSON.stringify([String(r.regular_class||"").split("/").map(text).filter(Boolean).sort(),(r.supplementary_classes||[]).map(text).sort()]);
       if(central&&north&&classSignature(central)===classSignature(north)){
@@ -340,12 +352,25 @@ async function uniformDispatch(method,args,env,token){
     const allowedClasses=new Set([...String(rule?.regular_class||"").split("/").map(text).filter(Boolean),...(Array.isArray(rule?.supplementary_classes)?rule.supplementary_classes.map(text):[])]);
     const scope=new Set([...candidates,...equivalents(normalize(rule?.organization_unit))]);
     const personalItems=(items||[]).filter(x=>allowedClasses.has(x.uniform_class)&&(!Array.isArray(x.organization_units)||!x.organization_units.length||x.organization_units.some(v=>scope.has(normalize(v)))));
-    const visibleItems=au.master?(items||[]):personalItems;
+    return {rule,items:personalItems};
+    }
+    const own=uniformSelection(person),rule=own.rule,personalItems=own.items;
+    const direct=directScopes(person),led=leadershipScopes(person,rank?.name||au.user.rank);
+    const managedOrganizations=led.filter(org=>!direct.includes(org));
+    const leadershipCatalogs=managedOrganizations.map(org=>{
+      const split=org.match(/^(Central Division|Northern Division) – (.+)$/);
+      const target=split?{department:split[2],primary_division:split[1]}:{department:org};
+      const result=uniformSelection(target);
+      return {organization:org,rule:result.rule,itemIds:result.items.map(x=>x.id)};
+    });
+    const readable=new Set([...personalItems.map(x=>x.id),...leadershipCatalogs.flatMap(x=>x.itemIds)]);
+    const visibleItems=au.master?(items||[]):(items||[]).filter(x=>readable.has(x.id));
     return {
-      profile:{id:au.user.id,name:au.user.name,rank:rank?.name||au.user.rank||"Kein Rang",rankId:rank?.id||au.user.rank||"",department,unit,callSign:text(person.call_sign),serviceNumber:text(person.service_number)},
+      profile:{id:au.user.id,name:au.user.name,rank:rank?.name||au.user.rank||"Kein Rang",rankId:rank?.id||au.user.rank||"",department,unit,primaryDivision:primaryFor(person),callSign:text(person.call_sign),serviceNumber:text(person.service_number)},
       organization:rule?{...rule,label:rule.organization_unit}:null,
       items:visibleItems,
       personalItemIds:personalItems.map(x=>x.id),
+      leadershipCatalogs,
       rules:au.master?(rules||[]):(rule?[rule]:[]),
       canManage:au.master===true
     };
@@ -785,7 +810,7 @@ async function dashboardStatistics(env,au,token,force=false){
    safe(access.records,()=>shared(["records",types],()=>dbCount(env,"fib_records",{type:`in.(${types.join(",")})`,status:"in.(open,in_progress)"}))),
    safe(access.users,()=>shared("users",()=>dbCount(env,"users",{active:"eq.true",approved:"eq.true"}))),
    safe(access.patrols,()=>shared("patrols",()=>dbCount(env,"patrols"))),
-   safe(access.announcements,()=>shared("announcements",async()=>{const rows=await db(env,"fib_announcements",{query:{select:"id,title,description,event_date,created_at,metadata",status:"eq.active",order:"created_at.desc",limit:"4"}});return (rows||[]).map(r=>({id:r.id,title:r.title,description:String(r.description||"").slice(0,240),eventDate:r.event_date||r.created_at,important:r.metadata?.priority==="important"}));})),
+   safe(access.announcements,()=>shared("announcements",async()=>{const rows=await db(env,"fib_announcements",{query:{select:"id,title,description,event_date,created_at,metadata",status:"eq.active",order:"created_at.desc",limit:"4"}});return (rows||[]).map(r=>({id:r.id,title:r.title,description:String(r.description||""),eventDate:r.event_date||r.created_at,important:r.metadata?.priority==="important"}));})),
    au.master?safe(true,async()=>text((await db(env,"personnel",{query:{select:"department",user_id:`eq.${au.user.id}`,limit:"1"}}))?.[0]?.department)||"Nicht zugeordnet"):Promise.resolve(au.department||"Nicht zugeordnet")
   ]);
   return {access,openWarrants,activeWanted,openRecords,activeUsers,activePatrols,announcements,profileDepartment,updatedAt:new Date().toISOString()};
@@ -898,7 +923,7 @@ async function dispatchCore(method,args,env,token){
   await authz(env,token,"officers.view");
   const [users,people,ranks]=await Promise.all([
    db(env,"users",{query:{select:"id,username,name,rank,active,approved,profile_image",active:"eq.true",approved:"eq.true",order:"name.asc"}}),
-   db(env,"personnel",{query:{select:"user_id,service_number,department,unit,call_sign,phone,email,address,entry_date,personnel_status,note"}}),
+   db(env,"personnel",{query:{select:"user_id,service_number,department,unit,primary_division,call_sign,phone,email,address,entry_date,personnel_status,note"}}),
    rankRows(env)
   ]);
   const peopleBy=new Map((people||[]).map(p=>[String(p.user_id),p]));
@@ -919,7 +944,7 @@ async function dispatchCore(method,args,env,token){
   const au=await authz(env,token,"officers.view");const uid=text(args[1]);if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
   const us=await db(env,"users",{query:{select:"id,username,name,rank,active,approved,profile_image",id:`eq.${uid}`,limit:"1"}});if(!us?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
   const [pp,tt,nn,hh,tx,ranks]=await Promise.all([
-   db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}}),
+   db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}}),
    db(env,"personnel_trainings",{query:{select:"*",user_id:`eq.${uid}`,order:"created_at.desc"}}),
    db(env,"personnel_notes",{query:{select:"id,user_id,type,title,content,created_by,created_by_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc"}}),
    db(env,"personnel_history",{query:{select:"id,user_id,action,detail,actor_id,actor_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc",limit:"300"}}).catch(()=>[]),
@@ -949,27 +974,31 @@ async function dispatchCore(method,args,env,token){
  if(method==="savePersonnelDepartment"){
   const au=await authz(env,token,"officers.edit"),uid=text(args[1]),department=text(args[2]);
   const user=await db(env,"users",{query:{select:"id",id:`eq.${uid}`,limit:"1"}});if(!user?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
-  const rows=await db(env,"personnel",{query:{select:"user_id,department",user_id:`eq.${uid}`,limit:"1"}});
-  if(text(rows?.[0]?.department)!==department){
-   if(rows?.length)await db(env,"personnel",{method:"PATCH",query:{user_id:`eq.${uid}`},body:{department},prefer:"return=minimal"});
-   else await db(env,"personnel",{method:"POST",body:{user_id:uid,department},prefer:"return=minimal"});
-   clearAuthCaches();await writePersonnelHistory(env,au,uid,"profile_updated","Geändert: Abteilung");
+  const rows=await db(env,"personnel",{query:{select:"user_id,department,unit,primary_division",user_id:`eq.${uid}`,limit:"1"}});
+  const old=rows?.[0]||{}, primary=text(args[3]===undefined?old.primary_division:args[3]);
+  const resolved=validatePrimary({department,unit:old.unit,primary_division:primary});
+  const payload={department,primary_division:resolved||null};
+  if(text(old.department)!==department||text(old.primary_division)!==resolved){
+   if(rows?.length)await db(env,"personnel",{method:"PATCH",query:{user_id:`eq.${uid}`},body:payload,prefer:"return=minimal"});
+   else await db(env,"personnel",{method:"POST",body:{user_id:uid,...payload},prefer:"return=minimal"});
+   clearAuthCaches();await writePersonnelHistory(env,au,uid,"profile_updated","Geändert: Abteilung / Primärdivision");
   }
-  return {success:true,department};
+  return {success:true,department,primaryDivision:resolved};
  }
  if(method==="savePersonnelProfile"){
   const au=await authz(env,token,"officers.edit");const uid=text(args[1]),data=args[2]||{};if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
   const target=await db(env,"users",{query:{select:"id,rank",id:`eq.${uid}`,limit:"1"}});if(!target?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
-  const existingRows=await db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}});
+  const existingRows=await db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}});
   const before=existingRows?.[0]||{}; const oldRank=String(target[0].rank||""); const rankId=text(data.rankId);
-  const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
+  const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",primaryDivision:"Primäre Division",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
   const values={serviceNumber:text(data.serviceNumber),phone:text(data.phone),callSign:text(data.callSign),department:text(data.department),unit:text(data.unit),email:text(data.email),address:text(data.address),entryDate:data.entryDate||null,personnelStatus:text(data.personnelStatus),note:text(data.note)};
+  values.primaryDivision=validatePrimary({department:values.department,unit:values.unit,primary_division:text(data.primaryDivision===undefined?before.primary_division:data.primaryDivision)});
   const changed=[]; const compare=(a,b)=>String(a??"")===String(b??"");
-  const beforeMap={serviceNumber:before.service_number,phone:before.phone,callSign:before.call_sign,department:before.department,unit:before.unit,email:before.email,address:before.address,entryDate:before.entry_date,personnelStatus:before.personnel_status,note:before.note};
+  const beforeMap={serviceNumber:before.service_number,phone:before.phone,callSign:before.call_sign,department:before.department,unit:before.unit,primaryDivision:before.primary_division,email:before.email,address:before.address,entryDate:before.entry_date,personnelStatus:before.personnel_status,note:before.note};
   for(const [key,label] of Object.entries(labels)){ if(key==="rankId") continue; if(!compare(beforeMap[key],values[key])) changed.push(label); }
   if(rankId && String(rankId)!==oldRank) changed.push("Dienstgrad");
   if(rankId&&rankId!==oldRank)await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`},body:{rank:rankId},prefer:"return=minimal"});
-  const payload={user_id:uid,service_number:values.serviceNumber,phone:values.phone,call_sign:values.callSign,department:values.department,unit:values.unit,email:values.email,address:values.address,entry_date:values.entryDate,personnel_status:values.personnelStatus,note:values.note};
+  const payload={user_id:uid,service_number:values.serviceNumber,phone:values.phone,call_sign:values.callSign,department:values.department,unit:values.unit,primary_division:values.primaryDivision||null,email:values.email,address:values.address,entry_date:values.entryDate,personnel_status:values.personnelStatus,note:values.note};
   if(existingRows?.length){if(changed.some(label=>label!=="Dienstgrad"))await db(env,"personnel",{method:"PATCH",query:{user_id:`eq.${uid}`},body:payload,prefer:"return=minimal"});}else await db(env,"personnel",{method:"POST",body:payload,prefer:"return=minimal"});
   if(changed.length){clearAuthCaches();}
   if(changed.length) await writePersonnelHistory(env,au,uid,rankId&&String(rankId)!==oldRank&&changed.length===1?"rank_changed":"profile_updated",`Geändert: ${changed.join(", ")}`);
@@ -1363,7 +1392,7 @@ async function dispatchCore(method,args,env,token){
    ["ranks","id,name,short_name,level,active"],["permissions","id,key,name,label,description,category"],
    ["rank_permissions","rank_id,permission_id"],["fib_mdt_sessions","token_hash,user_id,expires_at"],
    ["patrols","id,callsign,number,vehicle_type,status,created_at,updated_at"],["patrol_members","patrol_id,user_id,position"],
-   ["personnel","user_id,service_number,phone,call_sign,department,unit,email,address,entry_date,personnel_status,note"],
+   ["personnel","user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note"],
    ["personnel_trainings","id,user_id,name,category,date,instructor,status,expiry_date,notes,created_by,created_at"],
    ["personnel_notes","id,user_id,type,title,content,created_by,created_by_name,created_at"],
    ["personnel_history","id,user_id,action,detail,actor_id,actor_name,created_at"],

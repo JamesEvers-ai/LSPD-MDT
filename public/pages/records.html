@@ -967,7 +967,7 @@ html body #pageContainer #fibRecordsPage .records-tab.active{background:#e3effa!
 
         <div class="records-detail-section">
           <div class="records-detail-section-title">Akteninhalt</div>
-          <div class="records-detail-content">${record.content ? (window.MDTRichText ? window.MDTRichText.render(record.content) : formatRecordText(record.content)) : '<span class="records-detail-empty">Kein Akteninhalt hinterlegt.</span>'}</div>
+          <div class="records-detail-content mdt-rich-content">${record.content ? (window.MDTRichText ? window.MDTRichText.render(record.content) : formatRecordText(record.content)) : '<span class="records-detail-empty">Kein Akteninhalt hinterlegt.</span>'}</div>
         </div>
 
         ${can(type.edit)?`<div class="records-detail-section records-share-tools">

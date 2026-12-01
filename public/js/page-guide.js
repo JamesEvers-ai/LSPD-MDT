@@ -29,8 +29,8 @@
       [['duty.manage', 'Mitarbeiter', 'Mit entsprechender Freigabe kannst du auch Dienstzeiten anderer Mitarbeiter einsehen.']]],
     workspace: ['Der Arbeitsbereich deiner Organisationseinheit.', [
       ['Organisation', 'Der Zugriff richtet sich nach Abteilung und Einheit in deiner Personalakte.'],
-      ['Inhalte', 'Hier findest du Mitglieder, interne Bekanntmachungen, Aufgaben und Dokumente deiner freigegebenen Organisation.']],
-      [['workspace.manage', 'Verwaltung', 'Verwalte Abteilungsinhalte, Zuständigkeiten und Fristen im jeweiligen Bereich.']]],
+      ['Inhalte', 'Wechsle über die Register zwischen Personal, internen Bekanntmachungen, Aufgaben und Dokumenten. Die Übersicht zeigt Streifendienst und genehmigte Urlaubszeiträume deiner Organisation.']],
+      [['workspace.manage', 'Verwaltung', 'Verwalte Abteilungsinhalte, Zuständigkeiten und Fristen im jeweiligen Bereich.'],['applications.manage','Anträge','Bearbeite eingehende Anträge deiner ausgewählten Organisation, sofern das Antragszentrum für dich freigegeben ist.']]],
     applications: ['Reiche dienstliche Anträge zentral ein.', [
       ['Antragsart wählen', 'Wähle den passenden Antrag, zum Beispiel Versetzung, Abteilungsbewerbung oder FTO-Bewerbung.'],
       ['Einreichen', 'Fülle die vorgesehenen Angaben aus und sende den Antrag an die zuständige Stelle.'],

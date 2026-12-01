@@ -2157,6 +2157,15 @@
 
 
                         <div class="agents-form-group">
+                            <label class="agents-form-label" for="agentPrimaryDivision">Primäre Division</label>
+                            <select id="agentPrimaryDivision" class="agents-form-select fib-modal-select"${editDisabled}>
+                              <option value="">Keine / automatisch bei eindeutiger Zuordnung</option>
+                              ${["Central Division","Northern Division","Internal Affairs Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}
+                            </select>
+                            <div class="agents-form-hint">Bei Patrol und Investigative muss Central oder Northern ausdrücklich zugeordnet werden.</div>
+                        </div>
+
+                        <div class="agents-form-group">
 
                             <label class="agents-form-label">
                                 Einheit
@@ -2428,6 +2437,7 @@
                     ?.trim() ||
                 "",
 
+            primaryDivision: $("agentPrimaryDivision")?.value || "",
             unit:
                 $("agentUnit")
                     ?.value
@@ -2498,10 +2508,10 @@
         CloudApi.run
 
             .withSuccessHandler(
-                () => {
+                result => {
                     if(saveEpoch!==fileEpoch||!ownModal())return;
 
-                    state.selectedAgent = {...state.selectedAgent,...data,personnelNote:data.note};
+                    state.selectedAgent = {...state.selectedAgent,...data,...(result?.personnel||{}),personnelNote:data.note};
 
 
                     const selectedRank =
@@ -2654,7 +2664,7 @@
         const agent = state.selectedAgent || {};
         const currentDepartment = String(getValue(agent, ["department", "Department"], "") || "");
         const members = (Array.isArray(state.agents) ? state.agents : [])
-            .filter(item => String(getValue(item, ["department", "Department"], "") || "") === currentDepartment)
+            .filter(item => String(getValue(item, ["department", "Department"], "") || "") === currentDepartment && String(item.primaryDivision||"")===String(agent.primaryDivision||""))
             .sort((a,b) => String(a.name||"").localeCompare(String(b.name||""), "de"));
         const departments = DEPARTMENTS.map(item => `<option value="${escapeHtml(item)}" ${currentDepartment===item?"selected":""}>${escapeHtml(item)}</option>`).join("");
         return `${renderTabs("department")}
@@ -2668,6 +2678,7 @@
                   <option value="">Keine Abteilung</option>${departments}
                 </select>
               </div>
+              <div class="agents-form-group"><label class="agents-form-label" for="agentPrimaryDivisionWorkspace">Primäre Division</label><select id="agentPrimaryDivisionWorkspace" class="agents-form-select fib-modal-select" ${canEditOfficers()?"":"disabled"}><option value="">Keine / automatisch</option>${["Central Division","Northern Division","Internal Affairs Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}</select><div class="agents-form-hint">Patrol und Investigative: Central oder Northern auswählen.</div></div>
               ${canEditOfficers()?`<div class="agents-department-workspace-actions"><button type="button" class="agents-system-button agents-system-button-primary" id="agentDepartmentWorkspaceSave">Abteilung speichern</button></div>`:""}
               <div class="agents-department-workspace-info">Die Abteilung steuert die organisatorische Zuordnung der Personalakte. Die Liste darunter zeigt die aktuell zugeordnete Belegschaft. Die Zuordnung wird ohne zusätzliche Datenbankabfrage aus dem bereits geladenen Personalbestand gefiltert.</div>
             </div>
@@ -2684,7 +2695,7 @@
     function bindDepartmentWorkspace() {
         const save = $("agentDepartmentWorkspaceSave");
         const select = $("agentDepartmentWorkspace");
-        if (save && select) save.onclick = () => saveDepartmentOnly(select.value);
+        if (save && select) save.onclick = () => saveDepartmentOnly(select.value, $("agentPrimaryDivisionWorkspace")?.value || "");
         document.querySelectorAll("[data-department-member-id]").forEach(button => {
             button.onclick = () => {
                 const target = state.agents.find(item => String(item.id) === String(button.dataset.departmentMemberId));
@@ -2695,7 +2706,7 @@
         });
     }
 
-    function saveDepartmentOnly(department) {
+    function saveDepartmentOnly(department, primaryDivision) {
         if (!canEditOfficers() || !state.selectedAgent) return;
         const token = getAgentsSessionToken();
         const agent = state.selectedAgent;
@@ -2706,6 +2717,7 @@
             phone: String(getValue(agent,["phone"],"")||""),
             callSign: String(getValue(agent,["callSign"],"")||""),
             department: String(department||""),
+            primaryDivision: String(primaryDivision||""),
             unit: String(getValue(agent,["unit"],"")||""),
             email: String(getValue(agent,["email"],"")||""),
             address: String(getValue(agent,["address"],"")||""),
@@ -2716,10 +2728,11 @@
         };
         const save = $("agentDepartmentWorkspaceSave");
         if (save) { save.disabled=true; save.textContent="Wird gespeichert..."; }
-        CloudApi.run.withSuccessHandler(() => {
+        CloudApi.run.withSuccessHandler(result => {
             if(!ownModal()||String(state.selectedAgent.id)!==userId)return;
-            state.selectedAgent = {...state.selectedAgent, department:data.department};
-            state.agents = state.agents.map(item => String(item.id)===userId ? {...item,department:data.department} : item);
+            const updated={department:data.department,primaryDivision:result?.primaryDivision||""};
+            state.selectedAgent = {...state.selectedAgent,...updated};
+            state.agents = state.agents.map(item => String(item.id)===userId ? {...item,...updated} : item);
             filterAgents($("agentsSearchInput")?.value || "");
             if (save) { save.disabled=false; save.textContent="Abteilung gespeichert"; }
             renderPersonnelModal(true);
@@ -2727,7 +2740,7 @@
         }).withFailureHandler(error => {
             if (save) { save.disabled=false; save.textContent="Abteilung speichern"; }
             showAgentError(error?.message || "Die Abteilung konnte nicht gespeichert werden.");
-        }).savePersonnelDepartment(token,userId,data.department);
+        }).savePersonnelDepartment(token,userId,data.department,data.primaryDivision);
     }
 
     /* =====================================================

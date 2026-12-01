@@ -1116,3 +1116,25 @@ html body .sidebar .nav-icon{color:inherit!important;}
 html body .sidebar .nav-icon svg{width:20px!important;height:20px!important;flex:0 0 20px;display:block;}
 
 .sidebar .lspd-build-version{font-size:10px;text-align:center;color:#d4deea;margin:0 0 6px;letter-spacing:.06em}
+
+/* v72: shared safe rich-text read views and previews. Keep public dark document styles separate. */
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content{white-space:normal!important;overflow-wrap:anywhere;line-height:1.55;font-size:14px;color:#213b55}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content :is(h1,h2,h3){color:#173b60!important;font-weight:750!important;line-height:1.3!important;margin:.85em 0 .4em!important;letter-spacing:normal!important;text-transform:none!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content h1{font-size:1.45em!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content h2{font-size:1.25em!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content h3{font-size:1.08em!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content p{margin:.5em 0!important;line-height:inherit!important;font-size:inherit!important;color:inherit!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content ul{list-style:disc outside!important;padding-left:1.5em!important;margin:.5em 0!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content li{display:list-item!important;margin:.2em 0!important;font-size:inherit!important;color:inherit!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content strong{font-weight:750!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content em{font-style:italic!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content u{text-decoration:underline!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content > :first-child{margin-top:0!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content > :last-child{margin-bottom:0!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content .mdt-rich-table-wrap{overflow-x:auto;max-width:100%;margin:10px 0}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content .mdt-rich-table{width:100%;min-width:0!important;border-collapse:collapse;table-layout:auto;font-size:inherit!important;background:white}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content .mdt-rich-table :is(th,td){white-space:normal!important;min-width:0!important;font-size:inherit!important;letter-spacing:normal!important;text-transform:none!important;padding:7px 10px!important;border:1px solid #d5e0eb;color:#213b55!important;text-align:left!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-content .mdt-rich-table th{background:#e8f0f8!important;font-weight:750!important}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-toolbar{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
+:is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-toolbar button{min-width:36px;min-height:32px;padding:5px 10px;border:1px solid #b9cddd;border-radius:6px;background:#edf3f9;color:#173b60;cursor:pointer}
+#fibGlobalModalOverlay .lspd-rich-preview{padding:12px;background:#f7faff;border:1px solid #d6e1eb;border-radius:7px;min-height:55px;max-height:300px;overflow:auto}

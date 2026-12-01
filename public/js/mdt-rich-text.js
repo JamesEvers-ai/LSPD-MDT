@@ -9,7 +9,7 @@
   }
 
   function inline(value) {
-    var s = escapeHtml(value);
+    var s = escapeHtml(value).replace(/\u0000/g, "");
     // Use temporary tokens to prevent nested replacements from corrupting tags.
     var tokens = [];
     function token(html) { var key = "\u0000" + tokens.length + "\u0000"; tokens.push(html); return key; }
@@ -17,7 +17,11 @@
     s = s.replace(/__([^_\n]+)__/g, function (_, t) { return token("<u>" + t + "</u>"); });
     s = s.replace(/\*([^*\n]+)\*/g, function (_, t) { return token("<em>" + t + "</em>"); });
     s = s.replace(/(^|[\s(])_([^_\n]+)_($|[\s).,!?:;])/g, function (_, a, t, b) { return a + token("<em>" + t + "</em>") + b; });
-    return s.replace(/\u0000(\d+)\u0000/g, function (_, i) { return tokens[Number(i)] || ""; });
+    function resolve(text, depth) {
+      if (depth > 20) return text.replace(/\u0000(\d+)\u0000/g, "");
+      return text.replace(/\u0000(\d+)\u0000/g, function (_, i) { return resolve(tokens[Number(i)] || "", depth + 1); });
+    }
+    return resolve(s, 0);
   }
 
   function cells(line) {
@@ -113,9 +117,23 @@
       var targetId = button.getAttribute("data-target");
       var textarea = targetId ? root.querySelector("#" + targetId) : root.querySelector("textarea[data-mdt-editor]");
       if (!textarea) return;
+      event.stopPropagation();
       insert(textarea, button.getAttribute("data-mdt-format"));
     });
   }
 
-  window.MDTRichText = { render: render, escapeHtml: escapeHtml, insert: insert, attachToolbar: attachToolbar };
+  function toolbar(target) {
+    var id = escapeHtml(target);
+    return '<div class="mdt-rich-toolbar" role="toolbar" aria-label="Textformatierung">' +
+      [['bold','<strong>B</strong>','Fett'],['italic','<em>I</em>','Kursiv'],['underline','<u>U</u>','Unterstrichen'],['h1','H1','Überschrift 1'],['h2','H2','Überschrift 2'],['h3','H3','Überschrift 3'],['list','Liste','Aufzählung'],['table','Tabelle','Tabelle']].map(function (b) {
+        return '<button type="button" data-mdt-format="'+b[0]+'" data-target="'+id+'" title="'+b[2]+'" aria-label="'+b[2]+'">'+b[1]+'</button>';
+      }).join('') + '</div>';
+  }
+  function bindPreview(root, target, preview) {
+    if (!root || !target || !preview) return;
+    attachToolbar(root);
+    function update(){ preview.innerHTML = render(target.value); }
+    target.addEventListener('input', update); update();
+  }
+  window.MDTRichText = { toolbar: toolbar, bindPreview: bindPreview, render: render, escapeHtml: escapeHtml, insert: insert, attachToolbar: attachToolbar };
 })();
