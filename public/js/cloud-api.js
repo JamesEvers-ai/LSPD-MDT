@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}`,{credentials:"same-origin",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=73`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);
@@ -99,7 +99,7 @@
         body:JSON.stringify(/^academy/.test(method)?{method,args,token}:{args,token})
       });
       let payload={}; try{payload=await response.json()}catch{}
-      if(!response.ok){const error=err(payload,response.status);if(protectedCall&&isSessionError(error))invalidateSession(token);throw error;}
+      if(!response.ok){const error=err(payload,response.status);error.method=method;error.route=route;if(response.status>=500)console.error("[LSPD MDT] API-Serverfehler",{method,route,status:response.status,code:error.code||null});if(protectedCall&&isSessionError(error))invalidateSession(token);throw error;}
       if(protectedCall&&getToken()!==token)throw sessionError();
       return payload;
     })();

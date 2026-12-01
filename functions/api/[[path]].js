@@ -1,4 +1,4 @@
-import {primaryFor,validatePrimary,leadershipScopes,directScopes} from "../_lib/organization-hierarchy.js";
+import {primaryFor,divisionAssignmentFor,validatePrimary,leadershipScopes,directScopes} from "../_lib/organization-hierarchy.js";
 import { usedPermissionKeys } from "../_lib/permission-usage.js";
 import { workflowDispatch } from "../_lib/workflows.js";
 import { regulationDispatch } from "../_lib/regulations.js";
@@ -74,6 +74,7 @@ function normalizePersonnelRow(row={}){
  return {...row,
   userId:row.user_id??row.userId??"",
   primaryDivision:primaryFor(row),
+  divisionAssignment:divisionAssignmentFor(row),
   serviceNumber:row.service_number??row.serviceNumber??"",
   callSign:row.call_sign??row.callSign??"",
   entryDate:row.entry_date??row.entryDate??"",
@@ -983,16 +984,16 @@ async function dispatchCore(method,args,env,token){
    else await db(env,"personnel",{method:"POST",body:{user_id:uid,...payload},prefer:"return=minimal"});
    clearAuthCaches();await writePersonnelHistory(env,au,uid,"profile_updated","Geändert: Abteilung / Primärdivision");
   }
-  return {success:true,department,primaryDivision:resolved};
+  return {success:true,department,primaryDivision:primaryFor({...payload,unit:old.unit}),divisionAssignment:resolved};
  }
  if(method==="savePersonnelProfile"){
   const au=await authz(env,token,"officers.edit");const uid=text(args[1]),data=args[2]||{};if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
   const target=await db(env,"users",{query:{select:"id,rank",id:`eq.${uid}`,limit:"1"}});if(!target?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
   const existingRows=await db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}});
   const before=existingRows?.[0]||{}; const oldRank=String(target[0].rank||""); const rankId=text(data.rankId);
-  const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",primaryDivision:"Primäre Division",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
+  const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",primaryDivision:"Übergeordnete Division",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
   const values={serviceNumber:text(data.serviceNumber),phone:text(data.phone),callSign:text(data.callSign),department:text(data.department),unit:text(data.unit),email:text(data.email),address:text(data.address),entryDate:data.entryDate||null,personnelStatus:text(data.personnelStatus),note:text(data.note)};
-  values.primaryDivision=validatePrimary({department:values.department,unit:values.unit,primary_division:text(data.primaryDivision===undefined?before.primary_division:data.primaryDivision)});
+  values.primaryDivision=validatePrimary({department:values.department,unit:values.unit,primary_division:text(data.divisionAssignment??(data.primaryDivision===undefined?before.primary_division:data.primaryDivision))});
   const changed=[]; const compare=(a,b)=>String(a??"")===String(b??"");
   const beforeMap={serviceNumber:before.service_number,phone:before.phone,callSign:before.call_sign,department:before.department,unit:before.unit,primaryDivision:before.primary_division,email:before.email,address:before.address,entryDate:before.entry_date,personnelStatus:before.personnel_status,note:before.note};
   for(const [key,label] of Object.entries(labels)){ if(key==="rankId") continue; if(!compare(beforeMap[key],values[key])) changed.push(label); }

@@ -1,6 +1,7 @@
 (function () {
   "use strict";
-  if (window.MDTRichText) return;
+  // Upgrade a legacy renderer instead of silently keeping its incomplete API.
+  if (window.MDTRichText?.version === 73 && ["toolbar","bindPreview","render","escapeHtml","insert","attachToolbar"].every(key => typeof window.MDTRichText[key] === "function")) return;
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -135,5 +136,5 @@
     function update(){ preview.innerHTML = render(target.value); }
     target.addEventListener('input', update); update();
   }
-  window.MDTRichText = { toolbar: toolbar, bindPreview: bindPreview, render: render, escapeHtml: escapeHtml, insert: insert, attachToolbar: attachToolbar };
+  window.MDTRichText = { version: 73, toolbar: toolbar, bindPreview: bindPreview, render: render, escapeHtml: escapeHtml, insert: insert, attachToolbar: attachToolbar };
 })();

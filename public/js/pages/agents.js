@@ -2157,12 +2157,12 @@
 
 
                         <div class="agents-form-group">
-                            <label class="agents-form-label" for="agentPrimaryDivision">Primäre Division</label>
+                            <label class="agents-form-label" for="agentPrimaryDivision">Übergeordnete Division</label>
                             <select id="agentPrimaryDivision" class="agents-form-select fib-modal-select"${editDisabled}>
                               <option value="">Keine / automatisch bei eindeutiger Zuordnung</option>
-                              ${["Central Division","Northern Division","Internal Affairs Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}
+                              ${["Central Division","Northern Division","Internal Affairs Division","Central Division – Patrol Division","Northern Division – Patrol Division","Central Division – Investigative Division","Northern Division – Investigative Division","Metropolitan Division","Support Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.divisionAssignment||agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}
                             </select>
-                            <div class="agents-form-hint">Bei Patrol und Investigative muss Central oder Northern ausdrücklich zugeordnet werden.</div>
+                            <div class="agents-form-hint">Patrol und Investigative jeweils mit Central oder Northern auswählen. Metropolitan gehört zu Central, Support zu Northern.</div>
                         </div>
 
                         <div class="agents-form-group">
@@ -2678,7 +2678,7 @@
                   <option value="">Keine Abteilung</option>${departments}
                 </select>
               </div>
-              <div class="agents-form-group"><label class="agents-form-label" for="agentPrimaryDivisionWorkspace">Primäre Division</label><select id="agentPrimaryDivisionWorkspace" class="agents-form-select fib-modal-select" ${canEditOfficers()?"":"disabled"}><option value="">Keine / automatisch</option>${["Central Division","Northern Division","Internal Affairs Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}</select><div class="agents-form-hint">Patrol und Investigative: Central oder Northern auswählen.</div></div>
+              <div class="agents-form-group"><label class="agents-form-label" for="agentPrimaryDivisionWorkspace">Übergeordnete Division</label><select id="agentPrimaryDivisionWorkspace" class="agents-form-select fib-modal-select" ${canEditOfficers()?"":"disabled"}><option value="">Keine / automatisch</option>${["Central Division","Northern Division","Internal Affairs Division","Central Division – Patrol Division","Northern Division – Patrol Division","Central Division – Investigative Division","Northern Division – Investigative Division","Metropolitan Division","Support Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.divisionAssignment||agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}</select><div class="agents-form-hint">Patrol und Investigative sind nach Central und Northern getrennt.</div></div>
               ${canEditOfficers()?`<div class="agents-department-workspace-actions"><button type="button" class="agents-system-button agents-system-button-primary" id="agentDepartmentWorkspaceSave">Abteilung speichern</button></div>`:""}
               <div class="agents-department-workspace-info">Die Abteilung steuert die organisatorische Zuordnung der Personalakte. Die Liste darunter zeigt die aktuell zugeordnete Belegschaft. Die Zuordnung wird ohne zusätzliche Datenbankabfrage aus dem bereits geladenen Personalbestand gefiltert.</div>
             </div>
@@ -2730,7 +2730,7 @@
         if (save) { save.disabled=true; save.textContent="Wird gespeichert..."; }
         CloudApi.run.withSuccessHandler(result => {
             if(!ownModal()||String(state.selectedAgent.id)!==userId)return;
-            const updated={department:data.department,primaryDivision:result?.primaryDivision||""};
+            const updated={department:data.department,primaryDivision:result?.primaryDivision||"",divisionAssignment:result?.divisionAssignment||""};
             state.selectedAgent = {...state.selectedAgent,...updated};
             state.agents = state.agents.map(item => String(item.id)===userId ? {...item,...updated} : item);
             filterAgents($("agentsSearchInput")?.value || "");

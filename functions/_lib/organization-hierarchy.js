@@ -18,9 +18,38 @@ export const selectableOrganizations=Object.freeze(organizations.filter(x=>!shar
 export const qualified=(n,b)=>shared.includes(n)?([C,N].includes(b)?`${b} – ${n}`:''):n;
 function fixedBranch(n){if(n===C||n==='Metropolitan Division'||children['Metropolitan Division'].includes(n))return C;if(n===N||n==='Support Division'||children['Support Division'].includes(n))return N;if(n===IA||n==='Internal Affairs')return IA;return '';}
 function parts(p){const names=[],branches=[];for(const value of [p?.department,p?.unit]){const raw=clean(value),m=raw.match(/^(Central Division|Northern Division)\s*[–—-]\s*(.+)$/i);const n=canonical(m?m[2]:raw);if(n)names.push(n);if(m)branches.push(canonical(m[1]));const fixed=fixedBranch(n);if(fixed)branches.push(fixed);}return {names:[...new Set(names)],branches:[...new Set(branches)]};}
-export function primaryFor(p){const explicit=clean(p?.primary_division??p?.primaryDivision),{branches}=parts(p);if(explicit&&![C,N,IA].includes(explicit))return '';const values=[...new Set([explicit,...branches].filter(Boolean))];return values.length===1?values[0]:'';}
-export function validatePrimary(p){const explicit=clean(p.primary_division);if(explicit&&(![C,N,IA].includes(explicit)||primaryFor(p)!==explicit))throw Object.assign(new Error('Die primäre Division passt nicht zur Abteilung oder Einheit.'),{status:400});const {branches,names}=parts(p);if(branches.length>1||((explicit===IA||branches.includes(IA))&&names.some(n=>shared.includes(n))))throw Object.assign(new Error('Die Organisationszuordnung ist widersprüchlich.'),{status:400});return primaryFor(p);}
-export function directScopes(p){const {names,branches}=parts(p),branch=primaryFor(p);if(branches.length>1||(clean(p?.primary_division??p?.primaryDivision)&&!branch)||(branch===IA&&names.some(n=>shared.includes(n))))return [];return [...new Set(names.map(n=>qualified(n,branch)).filter(Boolean))];}
+// A selected parent division is separate from the root branch used for access checks.
+// Qualified secondary names identify the branch without a second stored column.
+export const divisionAssignments=Object.freeze([C,N,IA,`${C} – Patrol Division`,`${N} – Patrol Division`,`${C} – Investigative Division`,`${N} – Investigative Division`,'Metropolitan Division','Support Division']);
+function assignmentInfo(value){
+ const explicit=clean(value);if(!explicit)return {value:'',branch:'',parent:''};
+ if(!divisionAssignments.includes(explicit))return null;
+ const match=explicit.match(/^(Central Division|Northern Division) – (.+)$/);
+ if(match)return {value:explicit,branch:match[1],parent:match[2]};
+ return {value:explicit,branch:fixedBranch(explicit),parent:[C,N,IA].includes(explicit)?'':explicit};
+}
+function assignmentMatches(info,names){
+ if(!info?.parent)return true;
+ const permitted=[info.parent,...(children[info.parent]||[])];
+ return names.length>0&&names.every(n=>permitted.includes(n));
+}
+export function primaryFor(p){
+ const info=assignmentInfo(p?.primary_division??p?.divisionAssignment??p?.primaryDivision),{branches,names}=parts(p);
+ if(!info||!assignmentMatches(info,names))return '';
+ const values=[...new Set([info.branch,...branches].filter(Boolean))];
+ if(values.length!==1||(values[0]===IA&&names.some(n=>shared.includes(n))))return '';
+ return values[0];
+}
+export function divisionAssignmentFor(p){
+ const explicit=clean(p?.primary_division??p?.divisionAssignment??p?.primaryDivision);
+ return explicit||primaryFor(p);
+}
+export function validatePrimary(p){
+ const explicit=clean(p.primary_division),info=assignmentInfo(explicit),{branches,names}=parts(p),branch=primaryFor(p);
+ if(!info||(explicit&&!branch)||branches.length>1||(branches.includes(IA)&&names.some(n=>shared.includes(n))))throw Object.assign(new Error('Die übergeordnete Division passt nicht zur Abteilung oder Einheit. Bitte die richtige Central-/Northern-Zuordnung auswählen.'),{status:400});
+ return explicit||branch;
+}
+export function directScopes(p){const {names,branches}=parts(p),branch=primaryFor(p);if(branches.length>1||(clean(p?.primary_division??p?.divisionAssignment??p?.primaryDivision)&&!branch)||(branch===IA&&names.some(n=>shared.includes(n))))return [];return [...new Set(names.map(n=>qualified(n,branch)).filter(Boolean))];}
 export function descendants(scope){const m=scope.match(/^(Central Division|Northern Division) – (.+)$/);const n=m?m[2]:scope,b=m?m[1]:fixedBranch(scope);const out=[];for(const child of children[n]||[]){const q=qualified(child,b);if(q)out.push(q,...descendants(q));}return [...new Set(out)];}
 export function leadershipScopes(p,rank){const direct=directScopes(p),r=normalized(rank).replace(/\./g,'');const out=new Set(direct);for(const org of direct){const n=org.split(' – ').at(-1);const secondary=['Patrol Division','Investigative Division','Metropolitan Division','Support Division'].includes(n);const commander=(org===C&&r==='commander of cd')||(org===N&&r==='commander of nd')||(org===IA&&r==='commander of iad');if((r==='captain ii'&&secondary)||commander)for(const child of descendants(org))out.add(child);}
  // Commanders must have a matching primary assignment; no cross-division expansion.
