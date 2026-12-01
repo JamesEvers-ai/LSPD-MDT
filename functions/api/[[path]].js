@@ -27,7 +27,7 @@ async function rankRows(env){return await db(env,"ranks",{query:{select:"id,name
 async function permissionsFor(env,auth){return {master:auth.master,permissions:auth.permissions,department:auth.department||"",departmentPermissions:auth.departmentPermissions||[],departmentScopedPermissions:auth.departmentScopedPermissions||[]}}
 async function handleAuth(path,request,env,payload){const args=Array.isArray(payload.args)?payload.args:[];const token=bearer(request,payload);
  if(path==="login"){const username=text(args[0]),password=String(args[1]??"");if(!username||!password)return bad("Benutzername und Passwort erforderlich.");const rows=await db(env,"users",{query:{select:"id,username,name,rank,password_salt,password_hash,active,approved,master,profile_image",username:`ilike.${username.replace(/[%,_*]/g," ")}`,limit:"1"}});const u=Array.isArray(rows)?rows[0]:null;if(!u||!(await verifyPassword(password,u.password_salt,u.password_hash)))return bad("Benutzername oder Passwort ist falsch.",401,"INVALID_CREDENTIALS");if(u.approved!==true)return bad("Dieser Account wartet noch auf die Freigabe durch einen Master.",403,"ACCOUNT_PENDING");if(u.active!==true)return bad("Dieser Benutzer ist deaktiviert.",403,"ACCOUNT_DISABLED");const sess=await createSession(env,u.id);await writeAudit(env,{user:{id:u.id,name:u.name}},"login","authentication",u.id,"Anmeldung erfolgreich");return json({success:true,token:sess.token,expiresAt:sess.expiresAt,user:await publicUser(env,u)});}
- if(path==="register"){const username=text(args[0]),name=text(args[1]),password=String(args[2]??"");if(!username||!name||!password)return bad("Benutzername, Name und Passwort sind erforderlich.");if(!/^[A-Za-z0-9]+$/.test(username))return bad("Der Benutzername darf ausschließlich Buchstaben und Zahlen enthalten. Sonderzeichen, Leerzeichen und Umlaute sind nicht erlaubt.");if(password.length<8)return bad("Das Passwort muss mindestens 8 Zeichen lang sein.");const existing=await db(env,"users",{query:{select:"id",username:`ilike.${username.replace(/[%,_*]/g," ")}`,limit:"1"}});if(existing?.length)return bad("Dieser Benutzername existiert bereits.",409);const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");await db(env,"users",{method:"POST",body:{id:id("U"),username,name,rank:null,password_salt:salt,password_hash:await sha256(salt+password),active:false,approved:false,master:false,profile_image:null,created_at:new Date().toISOString()},prefer:"return=minimal"});return json({success:true,message:"Der Account wurde beantragt und muss durch einen Master freigegeben werden."});}
+ if(path==="register"){const username=text(args[0]),name=text(args[1]),password=String(args[2]??""),playerId=text(args[3]).replace(/^0+/,"");if(!/^[1-9][0-9]{0,14}$/.test(playerId))return bad("Bitte eine gültige Grand-RP-Spieler-ID eingeben.");if(!username||!name||!password)return bad("Benutzername, Name und Passwort sind erforderlich.");if(!/^[A-Za-z0-9]+$/.test(username))return bad("Der Benutzername darf ausschließlich Buchstaben und Zahlen enthalten. Sonderzeichen, Leerzeichen und Umlaute sind nicht erlaubt.");if(password.length<8)return bad("Das Passwort muss mindestens 8 Zeichen lang sein.");const existing=await db(env,"users",{query:{select:"id",username:`ilike.${username.replace(/[%,_*]/g," ")}`,limit:"1"}});if(existing?.length)return bad("Dieser Benutzername existiert bereits.",409);const existingId=await db(env,"users",{query:{select:"id",player_id:`eq.${playerId}`,limit:"1"}});if(existingId?.length)return bad("Diese Spieler-ID wurde bereits registriert.",409);const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");await db(env,"users",{method:"POST",body:{id:id("U"),username,name,player_id:playerId,rank:null,password_salt:salt,password_hash:await sha256(salt+password),active:false,approved:false,master:false,profile_image:null,created_at:new Date().toISOString()},prefer:"return=minimal"});return json({success:true,message:"Der Account wurde beantragt und muss durch einen Master freigegeben werden."});}
  if(path==="session"){const a=await requireSession(env,args[0]||token);return a?json(await publicUser(env,a.user)):bad("Deine Sitzung ist abgelaufen. Bitte erneut anmelden.",401,"SESSION_INVALID");}
  if(path==="session-info"){const a=await requireSession(env,args[0]||token);return a?json({success:true,user:await publicUser(env,a.user),expiresAt:a.session.expires_at}):bad("Sitzung abgelaufen.",401,"SESSION_INVALID");}
  if(path==="permissions"){const a=await authz(env,args[0]||token);return json(await permissionsFor(env,a));}
@@ -941,6 +941,32 @@ async function dispatchCore(method,args,env,token){
   const rows=await db(env,"personnel_terminations",{query:{select:"id,user_id,document_number,payload,created_by_name,created_at",order:"created_at.desc",limit:"500"}});
   return (rows||[]).map(r=>({id:r.id,userId:r.user_id,documentNumber:r.document_number,publicToken:r.payload?.publicToken||"",payload:r.payload||{},createdByName:r.created_by_name||"System",createdAt:r.created_at||""}));
  }
+ if(["getPersonnelBadgeData","issuePersonnelBadge","savePersonnelPlayerId"].includes(method)){
+  const au=await authz(env,token);if(!au.master)throw Object.assign(new Error("Nur Master dürfen Dienstnummern verwalten."),{status:403});
+  const uid=text(args[1]);if(!uid)throw Object.assign(new Error("Keine Benutzer-ID angegeben."),{status:400});
+  const d=args[2]||{};
+  if(method==="issuePersonnelBadge"){
+   const playerId=text(d.playerId).replace(/^0+/,"");if(!/^[1-9][0-9]{0,14}$/.test(playerId))throw Object.assign(new Error("Ungültige Spieler-ID."),{status:400});
+   const row=await rpc(env,"lspd_issue_badge_v74",{p_actor:au.user.id,p_user:uid,p_expected_rank:text(d.expectedRank),p_expected_number:text(d.expectedNumber),p_player_id:playerId,p_old_issued_on:d.oldIssuedOn||null,p_requested_number:text(d.requestedNumber)||null});
+   return {success:true,issue:row};
+  }
+  if(method==="savePersonnelPlayerId"){
+   const playerId=text(d.playerId).replace(/^0+/,"");if(!/^[1-9][0-9]{0,14}$/.test(playerId))throw Object.assign(new Error("Ungültige Spieler-ID."),{status:400});
+   const changed=await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`,player_id:d.expectedPlayerId?`eq.${text(d.expectedPlayerId)}`:"is.null",select:"id,player_id"},body:{player_id:playerId},prefer:"return=representation"});
+   if(!changed?.length)throw Object.assign(new Error("Spieler-ID wurde zwischenzeitlich geändert. Bitte neu laden."),{status:409});
+   return {success:true,playerId};
+  }
+  const [users,people,ranks,history]=await Promise.all([
+   db(env,"users",{query:{select:"id,rank,player_id,active,approved",id:`eq.${uid}`,limit:"1"}}),
+   db(env,"personnel",{query:{select:"service_number",user_id:`eq.${uid}`,limit:"1"}}),rankRows(env),
+   db(env,"lspd_badge_issues",{query:{select:"id,player_id,rank_name,old_number,old_issued_on,new_number,issued_at,actor_id,discord_text",user_id:`eq.${uid}`,order:"id.desc",limit:"100"}})
+  ]);
+  const u=users?.[0];if(!u)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
+  const rank=(ranks||[]).find(r=>String(r.id)===String(u.rank)||r.name===u.rank);
+  const range=await rpc(env,"lspd_badge_range",{p_rank:rank?.name||""});
+  const raw=text(people?.[0]?.service_number),number=["-","—"].includes(raw)?"":raw;
+  return {playerId:u.player_id||"",rankId:u.rank||"",rankName:rank?.name||"Kein Rang",range,number,active:u.active===true&&u.approved===true,history:history||[]};
+ }
  if(method==="getPersonnelFileBundle"||method==="getPersonnelFile"){
   const au=await authz(env,token,"officers.view");const uid=text(args[1]);if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
   const us=await db(env,"users",{query:{select:"id,username,name,rank,active,approved,profile_image",id:`eq.${uid}`,limit:"1"}});if(!us?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
@@ -992,18 +1018,18 @@ async function dispatchCore(method,args,env,token){
   const existingRows=await db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}});
   const before=existingRows?.[0]||{}; const oldRank=String(target[0].rank||""); const rankId=text(data.rankId);
   const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",primaryDivision:"Übergeordnete Division",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
-  const values={serviceNumber:text(data.serviceNumber),phone:text(data.phone),callSign:text(data.callSign),department:text(data.department),unit:text(data.unit),email:text(data.email),address:text(data.address),entryDate:data.entryDate||null,personnelStatus:text(data.personnelStatus),note:text(data.note)};
+  const values={serviceNumber:text(before.service_number),phone:text(data.phone),callSign:text(data.callSign),department:text(data.department),unit:text(data.unit),email:text(data.email),address:text(data.address),entryDate:data.entryDate||null,personnelStatus:text(data.personnelStatus),note:text(data.note)};
   values.primaryDivision=validatePrimary({department:values.department,unit:values.unit,primary_division:text(data.divisionAssignment??(data.primaryDivision===undefined?before.primary_division:data.primaryDivision))});
   const changed=[]; const compare=(a,b)=>String(a??"")===String(b??"");
   const beforeMap={serviceNumber:before.service_number,phone:before.phone,callSign:before.call_sign,department:before.department,unit:before.unit,primaryDivision:before.primary_division,email:before.email,address:before.address,entryDate:before.entry_date,personnelStatus:before.personnel_status,note:before.note};
   for(const [key,label] of Object.entries(labels)){ if(key==="rankId") continue; if(!compare(beforeMap[key],values[key])) changed.push(label); }
   if(rankId && String(rankId)!==oldRank) changed.push("Dienstgrad");
   if(rankId&&rankId!==oldRank)await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`},body:{rank:rankId},prefer:"return=minimal"});
-  const payload={user_id:uid,service_number:values.serviceNumber,phone:values.phone,call_sign:values.callSign,department:values.department,unit:values.unit,primary_division:values.primaryDivision||null,email:values.email,address:values.address,entry_date:values.entryDate,personnel_status:values.personnelStatus,note:values.note};
+  const payload={user_id:uid,phone:values.phone,call_sign:values.callSign,department:values.department,unit:values.unit,primary_division:values.primaryDivision||null,email:values.email,address:values.address,entry_date:values.entryDate,personnel_status:values.personnelStatus,note:values.note};
   if(existingRows?.length){if(changed.some(label=>label!=="Dienstgrad"))await db(env,"personnel",{method:"PATCH",query:{user_id:`eq.${uid}`},body:payload,prefer:"return=minimal"});}else await db(env,"personnel",{method:"POST",body:payload,prefer:"return=minimal"});
   if(changed.length){clearAuthCaches();}
   if(changed.length) await writePersonnelHistory(env,au,uid,rankId&&String(rankId)!==oldRank&&changed.length===1?"rank_changed":"profile_updated",`Geändert: ${changed.join(", ")}`);
-  return {success:true,personnel:normalizePersonnelRow(payload)};
+  return {success:true,personnel:normalizePersonnelRow({...payload,service_number:before.service_number??""})};
  }
  if(method==="getPersonnelTrainings"||method==="getPersonnelNotes"){
   await authz(env,token,"officers.view");const uid=text(args[1]);if(!uid)throw new Error("Keine Benutzer-ID angegeben.");const training=method==="getPersonnelTrainings",table=training?"personnel_trainings":"personnel_notes";const rows=await db(env,table,{query:{select:"*",user_id:`eq.${uid}`,order:"created_at.desc"}});return (rows||[]).map(training?normalizeTrainingRow:normalizePersonnelNoteRow);
@@ -1357,7 +1383,7 @@ async function dispatchCore(method,args,env,token){
  // Rank lookup remains in Supabase; legacy sheet modules are handled above.
  if(method==="getRankById"){await authz(env,token);const rows=await db(env,"ranks",{query:{select:"id,name,short_name,level,active",id:`eq.${text(args[1])}`,limit:"1"}});return rows?.[0]||null;}
  // System administration
- if(method==="systemGetUsers"){await authz(env,token,"system.users.view");const [us,rs]=await Promise.all([db(env,"users",{query:{select:"id,username,name,rank,active,approved,master,profile_image",order:"name.asc"}}),rankRows(env)]);return (us||[]).map(u=>({...u,rank_name:(rs||[]).find(r=>String(r.id)===String(u.rank)||r.name===u.rank)?.name||u.rank||"Kein Rang"}));}
+ if(method==="systemGetUsers"){const viewer=await authz(env,token,"system.users.view");const [us,rs]=await Promise.all([db(env,"users",{query:{select:"id,username,name,rank,active,approved,master,profile_image"+(viewer.master?",player_id":""),order:"name.asc"}}),rankRows(env)]);return (us||[]).map(u=>({...u,rank_name:(rs||[]).find(r=>String(r.id)===String(u.rank)||r.name===u.rank)?.name||u.rank||"Kein Rang"}));}
  if(method==="systemGetUserRanks"||method==="systemGetAllRanks"){await authz(env,token,"system.ranks.view");return await rankRows(env);}
  if(method==="systemGetPermissions"){await authz(env,token,"system.permissions.view");return ((await db(env,"permissions",{query:{select:"*",order:"key.asc"}})||[]).filter(isLspdPermission)).map(permission=>({...permission,used:usedPermissionKeys.has(String(permission.key||""))}));}
  if(method==="systemGetRankPermissions"){
@@ -1389,7 +1415,8 @@ async function dispatchCore(method,args,env,token){
  if(method==="getApiDiagnostics"){
   const au=await authz(env,token,"system.users.view");if(!au.master)throw Object.assign(new Error("Die API-Diagnose ist nur für einen Master verfügbar."),{status:403});
   const specs=[
-   ["users","id,username,name,rank,active,approved,master,profile_image"],
+   ["users","id,username,name,rank,active,approved,master,profile_image,player_id"],
+   ["lspd_badge_issues","id,user_id,player_id,rank_name,old_number,old_issued_on,new_number,issued_at,actor_id,discord_text"],
    ["ranks","id,name,short_name,level,active"],["permissions","id,key,name,label,description,category"],
    ["rank_permissions","rank_id,permission_id"],["fib_mdt_sessions","token_hash,user_id,expires_at"],
    ["patrols","id,callsign,number,vehicle_type,status,created_at,updated_at"],["patrol_members","patrol_id,user_id,position"],
@@ -1450,8 +1477,8 @@ async function dispatchCore(method,args,env,token){
   if(add.length)await db(env,"department_permissions",{method:"POST",body:add.map(permission_id=>({id:id("DP"),department,permission_id,created_at:new Date().toISOString(),created_by:au.user.id})),prefer:"return=minimal"});
   clearAuthCaches();return {success:true};
  }
- if(method==="systemCreateUser"){await authz(env,token,"system.users.manage");const d=args[1]||{};const username=text(d.username||d.Username),name=text(d.name||d.Name),password=String(d.password||d.Password||"");if(!username||!name||!password)throw new Error("Benutzername, Name und Passwort sind erforderlich.");const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");const row={id:id("U"),username,name,rank:text(d.rankId||d.rank)||null,password_salt:salt,password_hash:await sha256(salt+password),active:d.active!==false,approved:d.approved!==false,master:d.master===true,created_at:new Date().toISOString()};const r=await db(env,"users",{method:"POST",query:{select:"id,username,name,rank,active,approved,master"},body:row,prefer:"return=representation"});return r?.[0]||{success:true};}
- if(method==="systemUpdateUser"){await authz(env,token,"system.users.manage");const uid=text(args[1]),d=args[2]||{},patch={};for(const k of ["name","username","rank","active","approved","master"])if(d[k]!==undefined)patch[k]=d[k];if(d.rankId!==undefined)patch.rank=d.rankId;const r=await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`,select:"id,username,name,rank,active,approved,master"},body:patch,prefer:"return=representation"});clearAuthCaches();return r?.[0]||{success:true};}
+ if(method==="systemCreateUser"){const au=await authz(env,token,"system.users.manage");const d=args[1]||{};if(d.master===true&&!au.master)throw Object.assign(new Error("Nur Master dürfen Master-Konten erstellen."),{status:403});const username=text(d.username||d.Username),name=text(d.name||d.Name),password=String(d.password||d.Password||"");if(!username||!name||!password)throw new Error("Benutzername, Name und Passwort sind erforderlich.");const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");const row={id:id("U"),username,name,rank:text(d.rankId||d.rank)||null,password_salt:salt,password_hash:await sha256(salt+password),active:d.active!==false,approved:d.approved!==false,master:d.master===true,created_at:new Date().toISOString()};const r=await db(env,"users",{method:"POST",query:{select:"id,username,name,rank,active,approved,master"},body:row,prefer:"return=representation"});return r?.[0]||{success:true};}
+ if(method==="systemUpdateUser"){const au=await authz(env,token,"system.users.manage");const uid=text(args[1]),d=args[2]||{},patch={};if(d.master!==undefined&&!au.master){const rows=await db(env,"users",{query:{select:"master",id:`eq.${uid}`,limit:"1"}});if(d.master!==rows?.[0]?.master)throw Object.assign(new Error("Nur Master dürfen die Master-Berechtigung ändern."),{status:403});}for(const k of ["name","username","rank","active","approved","master"])if(d[k]!==undefined)patch[k]=d[k];if(d.rankId!==undefined)patch.rank=d.rankId;const r=await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`,select:"id,username,name,rank,active,approved,master"},body:patch,prefer:"return=representation"});clearAuthCaches();return r?.[0]||{success:true};}
  if(method==="systemApproveUser"){await authz(env,token,"system.users.manage");const uid=text(args[1]),rank=text(args[2]);await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`},body:{rank:rank||null,active:true,approved:true},prefer:"return=minimal"});return {success:true};}
  if(method==="systemDeactivateUser"){await authz(env,token,"system.users.manage");await db(env,"users",{method:"PATCH",query:{id:`eq.${text(args[1])}`},body:{active:false},prefer:"return=minimal"});clearAuthCaches();return {success:true};}
  throw Object.assign(new Error(`Serverfunktion „${method}“ ist noch nicht implementiert.`),{status:501,code:"NOT_MIGRATED"});

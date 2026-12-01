@@ -3164,7 +3164,7 @@
             return `
               <tr>
                 <td>${escapeHtml(username)}</td>
-                <td>${escapeHtml(name)}</td>
+                <td>${escapeHtml(name)}${user.player_id?`<div style="font-size:12px;color:#526579">Spieler-ID: ${escapeHtml(user.player_id)}</div>`:""}</td>
                 <td>${escapeHtml(rank)}</td>
                 <td>
                   <span class="system-status ${statusClass}">

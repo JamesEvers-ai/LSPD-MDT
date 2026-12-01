@@ -2869,6 +2869,66 @@
        MODAL RENDER
     ====================================================== */
 
+    function canManageBadges74(){return typeof isMaster!=="undefined" && isMaster===true;}
+
+    async function loadBadgePanel74(panel, uid){
+        if(!panel || !canManageBadges74())return;
+        const token=getAgentsSessionToken();
+        const current=()=>panel.isConnected&&ownModal()&&state.modalTab==="badge74"&&String(state.selectedAgent?.id||state.selectedAgent?.userId||"")===uid;
+        const e=escapeHtml;
+        const date=value=>value?new Date(value).toLocaleString("de-AT",{timeZone:"Europe/Vienna",dateStyle:"medium",timeStyle:"short"}):"—";
+        let d;
+        try{d=await window.runServer("getPersonnelBadgeData",token,uid);}catch(error){if(current())panel.textContent=error.message||"Dienstnummern konnten nicht geladen werden.";return;}
+        if(!current())return;
+        const r=Array.isArray(d.range)?d.range:null;
+        const fmt=n=>String(n).padStart(r?.[2]||3,"0");
+        const oldIssue=(d.history||[]).find(x=>x.new_number===d.number);
+        const enabled=!!(r&&d.active);
+        panel.innerHTML=`<div class="agents-section-card" style="padding:16px;display:grid;gap:12px">
+          <div class="agents-section-title">Dienstnummer vergeben</div>
+          <div class="agents-form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+            <div class="agents-form-group"><label class="agents-form-label">Gespeicherter Dienstgrad</label><input class="agents-form-input" value="${e(d.rankName)}" readonly></div>
+            <div class="agents-form-group"><label class="agents-form-label">Nummernkreis</label><input class="agents-form-input" value="${r?e(fmt(r[0])+" – "+fmt(r[1])):"Nicht definiert"}" readonly></div>
+            <div class="agents-form-group"><label class="agents-form-label">Aktuelle Dienstnummer</label><input class="agents-form-input" value="${e(d.number||"—")}" readonly></div>
+            <div class="agents-form-group"><label class="agents-form-label" for="badgePlayer74">Grand-RP-Spieler-ID</label><input id="badgePlayer74" class="agents-form-input" type="text" inputmode="numeric" maxlength="15" value="${e(d.playerId)}" placeholder="Spieler-ID" ${d.playerId?"readonly":""}><button id="badgeEditPlayer74" type="button" class="agents-small-button" style="margin-top:5px">${d.playerId?"Spieler-ID korrigieren":"Spieler-ID separat speichern"}</button></div>
+            ${d.number?`<div class="agents-form-group"><label class="agents-form-label">Bisherige Dienstnummer gültig seit</label>${oldIssue?`<input class="agents-form-input" value="${e(date(oldIssue.issued_at))}" readonly>`:`<input id="badgeOldDate74" class="agents-form-input" type="date"><small>Nur nachtragen, wenn das Datum bekannt ist.</small>`}</div>`:""}
+            <div class="agents-form-group"><label class="agents-form-label" for="badgeRequested74">Wunschdienstnummer (optional)</label><input id="badgeRequested74" class="agents-form-input" type="text" inputmode="numeric" maxlength="5" placeholder="Leer = zufällige freie Nummer" ${enabled?"":"disabled"}></div>
+          </div>
+          <p style="margin:0;color:#526579;font-size:13px">${enabled?"Die Nummer wird verbindlich gespeichert. Der aktuelle Dienstgrad und bereits belegte Nummern werden serverseitig geprüft. Rangänderungen bitte vorher in den Personalien speichern.":"Für diesen Dienstgrad oder Benutzer ist keine Vergabe möglich."}</p>
+          <div class="agents-inline-actions"><button id="badgeIssue74" type="button" class="agents-small-button primary" ${enabled?"":"disabled"}>Dienstnummer verbindlich vergeben</button></div>
+          <div id="badgeMessage74" role="status" aria-live="polite" style="white-space:pre-wrap"></div>
+        </div><div class="agents-section-card" style="padding:16px;margin-top:12px;display:grid;gap:10px"><div class="agents-section-title">Discord-Vorlage & Vergabehistorie</div>
+          ${(d.history||[]).length?`<label class="agents-form-label" for="badgeHistory74">Vergabe auswählen (letzte 100)</label><select class="agents-form-select fib-modal-select" id="badgeHistory74">${d.history.map(x=>`<option value="${e(x.id)}">${e(x.new_number)} · ${e(x.rank_name)} · ${e(date(x.issued_at))}</option>`).join("")}</select><textarea id="badgeDiscord74" class="agents-form-textarea" readonly rows="8" style="min-height:180px;white-space:pre-wrap;font-family:monospace">${e(d.history[0].discord_text)}</textarea><div class="agents-inline-actions"><button type="button" id="badgeCopy74" class="agents-small-button primary">Discord-Nachricht kopieren</button><span id="badgeCopyStatus74" role="status" aria-live="polite"></span></div>`:"<p>Noch keine dokumentierte Vergabe. Nach der ersten Vergabe erscheint hier die Discord-Vorlage.</p>"}
+        </div>`;
+        const q=id=>panel.querySelector("#"+id), msg=(value,err=false)=>{const el=q("badgeMessage74");if(el){el.textContent=value;el.style.color=err?"#a32929":"#246044";}};
+        let busy=false;
+        function setBusy(v){busy=v;for(const b of panel.querySelectorAll("button,input,select"))if(b.id!=="badgeCopy74"&&b.id!=="badgeHistory74"){if(v){b.dataset.badgeWasDisabled=String(b.disabled);b.disabled=true;}else if(b.dataset.badgeWasDisabled!==undefined){b.disabled=b.dataset.badgeWasDisabled==="true";delete b.dataset.badgeWasDisabled;}}}
+        const player=q("badgePlayer74");
+        q("badgeEditPlayer74").onclick=async()=>{
+            if(busy)return;
+            if(player.readOnly){player.readOnly=false;player.focus();q("badgeEditPlayer74").textContent="Spieler-ID speichern";return;}
+            const playerId=player.value.trim();if(!/^[0-9]{1,15}$/.test(playerId)||!/[1-9]/.test(playerId)){msg("Bitte eine gültige Spieler-ID angeben.",true);return;}
+            setBusy(true);try{const result=await window.runServer("savePersonnelPlayerId",token,uid,{playerId,expectedPlayerId:d.playerId});if(!result?.success)throw Error("Speicherung fehlgeschlagen.");if(current())await loadBadgePanel74(panel,uid);}catch(error){if(current())msg(error.message,true);}finally{if(current())setBusy(false);}
+        };
+        q("badgeIssue74").onclick=async()=>{
+            if(busy||!enabled)return;
+            const playerId=player.value.trim();const requestedNumber=q("badgeRequested74")?.value.trim()||"";
+            if(!/^[0-9]{1,15}$/.test(playerId)||!/[1-9]/.test(playerId)){msg("Bitte zuerst die Spieler-ID eintragen.",true);return;}
+            if(d.playerId&&playerId!==d.playerId){msg("Bitte die geänderte Spieler-ID zuerst speichern.",true);return;}
+            if(requestedNumber&&!/^[0-9]{1,5}$/.test(requestedNumber)){msg("Ungültige Wunschdienstnummer.",true);return;}
+            if(!window.confirm("Neue Dienstnummer für "+d.rankName+" verbindlich vergeben?"+(d.number?" Die bisherige Dienstnummer "+d.number+" wird ersetzt.":"")))return;
+            const oldIssuedOn=q("badgeOldDate74")?.value||null;
+            setBusy(true);msg("Dienstnummer wird vergeben …");
+            try{const result=await window.runServer("issuePersonnelBadge",token,uid,{playerId,expectedRank:d.rankId,expectedNumber:d.number,oldIssuedOn,requestedNumber});if(!result?.success||!result.issue?.new_number)throw Error("Vergabe konnte nicht bestätigt werden. Bitte aktualisieren.");if(!current())return;
+                state.selectedAgent.serviceNumber=result.issue.new_number;const member=state.agents.find(a=>String(a.id)===uid);if(member)member.serviceNumber=result.issue.new_number;state.listDirty=true;
+                renderPersonnelModal(true);showAgentSuccess("Dienstnummer "+result.issue.new_number+" vergeben. Die Discord-Vorlage ist jetzt verfügbar.");
+            }catch(error){if(current())msg(error.message||"Vergabe fehlgeschlagen.",true);}finally{if(current())setBusy(false);}
+        };
+        if(q("badgeHistory74")){q("badgeHistory74").onchange=()=>{const item=d.history.find(x=>String(x.id)===q("badgeHistory74").value);q("badgeDiscord74").value=item?.discord_text||"";q("badgeCopyStatus74").textContent="";};}
+        if(q("badgeCopy74"))q("badgeCopy74").onclick=async()=>{const area=q("badgeDiscord74");try{await navigator.clipboard.writeText(area.value);q("badgeCopyStatus74").textContent="Kopiert.";}catch(_){area.focus();area.select();q("badgeCopyStatus74").textContent="Bitte Strg + C drücken.";}};
+        window.FIB_MDT_SELECTS?.refresh();
+    }
+
     function renderPersonnelModal(
         loaded
     ) {
@@ -2980,6 +3040,10 @@
             body.innerHTML=renderTabs("duty64")+'<div class="agents-form"><div class="agents-section"><div class="agents-section-title">Dienstzeiten</div><div id="agentDuty64">Dienstzeiten werden geladen …</div></div></div>';
             const el=body.querySelector('#agentDuty64'),uid=String(agent.id||agent.userId||'');
             window.runServer('getDutyHistory',sessionStorage.getItem('fib_mdt_session')||'',{userId:uid}).then(d=>{if(!el.isConnected)return;const hours=s=>{const m=Math.floor(Math.max(0,Number(s)||0)/60);return Math.floor(m/60)+' h '+m%60+' min';};el.innerHTML='<p><strong>Diese Woche:</strong> '+hours(d.totals.weekSeconds)+' · <strong>Dieser Monat:</strong> '+hours(d.totals.monthSeconds)+'</p><p>Letzte '+d.items.length+' Dienste</p>'+d.items.map(r=>'<p>'+escapeHtml(new Date(r.started_at).toLocaleString('de-AT'))+' – '+(r.ended_at?escapeHtml(new Date(r.ended_at).toLocaleString('de-AT')):'Im Dienst')+(r.estimated_start?' (ab Migration)':'')+'</p>').join('');}).catch(e=>{if(el.isConnected)el.textContent=e.message||'Dienstzeiten nicht verfügbar.';});
+        }
+        else if (state.modalTab === "badge74" && canManageBadges74()) {
+            body.innerHTML=renderTabs("badge74")+'<div class="agents-form" id="badgePanel74">Dienstnummern werden geladen …</div>';
+            loadBadgePanel74(body.querySelector("#badgePanel74"),String(agent.id||agent.userId||""));
         }
         else if (state.modalTab === "history") {
             body.innerHTML = renderHistoryTab();
@@ -3096,6 +3160,7 @@
 
                 <button type="button" class="agents-personnel-tab ${activeTab === "history" ? "active" : ""}" data-personnel-tab="history">Historie</button>
 
+                ${canManageBadges74()?`<button type="button" class="agents-personnel-tab ${activeTab === "badge74" ? "active" : ""}" data-personnel-tab="badge74">Dienstnummern</button>`:""}
                 ${canViewSelectedDuty64() ? `<button type="button" class="agents-personnel-tab ${activeTab === "duty64" ? "active" : ""}" data-personnel-tab="duty64">Dienstzeiten</button>` : ""}
                 ${canTerminateSelectedAgent() ? `<button type="button" class="agents-personnel-tab ${activeTab === "termination" ? "active" : ""}" data-personnel-tab="termination">Kündigung / Austritt</button>` : ""}
 
@@ -3401,7 +3466,7 @@
 
                             <input
                                 id="agentServiceNumber"
-                                class="agents-form-input"${editDisabled}
+                                class="agents-form-input" readonly
                                 type="text"
                                 value="${escapeHtml(serviceNumber)}"
                             >

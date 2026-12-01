@@ -806,7 +806,7 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <title>LSPD MDT · v73</title>
+  <title>LSPD MDT · v74</title>
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=370">
   <link rel="shortcut icon" href="/favicon.ico?v=370">
@@ -2818,7 +2818,7 @@
     @media(max-width:650px) { .fib-duty-picker { right:8px; width:calc(100vw - 16px); max-height:68vh; } .fib-duty-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
 
-  <script src="/js/cloud-api.js?v=73" defer></script>
+  <script src="/js/cloud-api.js?v=74" defer></script>
 <script src="/js/mdt-rich-text.js?v=73" defer></script>
 <link rel="stylesheet" href="/lspd-design.css?v=72">
 <link rel="stylesheet" href="/lspd-page-guide.css?v=69">
@@ -3135,6 +3135,11 @@
 
 
             <div class="input-group">
+              <label for="registrationPlayerId">Grand-RP-Spieler-ID</label>
+              <input id="registrationPlayerId" type="text" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" placeholder="Deine Spieler-ID" required>
+            </div>
+
+            <div class="input-group">
 
               <label for="registrationPassword">
                 Passwort
@@ -3249,7 +3254,7 @@
 
 
       <div class="sidebar-user">
-        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v73</div>
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v74</div>
 
         <div
           class="user-card"
@@ -4324,6 +4329,7 @@ const NAVIGATION = [
       [
         "registrationUsername",
         "registrationName",
+        "registrationPlayerId",
         "registrationPassword",
         "registrationPasswordConfirm"
       ].forEach(
@@ -4468,7 +4474,8 @@ const NAVIGATION = [
 
 
       clearRegistrationError();
-
+      const playerId = (document.getElementById("registrationPlayerId")?.value || "").trim();
+      if (!/^[0-9]{1,15}$/.test(playerId) || !/[1-9]/.test(playerId)) {showRegistrationError("Bitte eine gültige Spieler-ID eingeben.");return;}
 
       if (!username) {
         showRegistrationError(
@@ -4567,7 +4574,8 @@ const NAVIGATION = [
         .requestAccount(
           username,
           name,
-          password
+          password,
+          playerId
         );
 
     }
@@ -8459,7 +8467,7 @@ const NAVIGATION = [
   <div class="guide-content"><p id="lspdGuideIntro"></p><ol id="lspdGuideSteps"></ol><section id="lspdGuideAdmin" hidden><h3>Zusätzliche Verwaltungsfunktionen</h3><ul id="lspdGuideOptional"></ul></section></div>
   <div class="guide-footer"><p>Du kannst die Anleitung jederzeit über das Fragezeichen neben dem Seitentitel erneut öffnen.</p><button type="button" id="lspdGuideDone">Verstanden</button></div>
 </dialog>
-<script src="/js/page-guide.js?v=72" defer></script>
+<script src="/js/page-guide.js?v=74" defer></script>
 </body>
 
 </html>

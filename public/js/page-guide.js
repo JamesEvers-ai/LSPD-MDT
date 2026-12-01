@@ -40,7 +40,7 @@
       ['Mitarbeiter finden', 'Nutze die Suche, um den gewünschten Mitarbeiter auszuwählen und seine Personalakte zu öffnen.'],
       ['Aktenbereiche', 'Wechsle zwischen Personalien, Abteilung, Schulungen, Vermerken, Historie und weiteren freigegebenen Registerkarten.'],
       ['Zugriffsrechte', 'Die sichtbaren Informationen und Aktionen richten sich nach deinen Berechtigungen.']],
-      [['officers.edit', 'Bearbeiten', 'Speichere Änderungen im jeweiligen Aktenbereich. Prüfe dabei insbesondere Rang, Dienstnummer und Organisationszuordnung.']]],
+      [['officers.edit', 'Bearbeiten', 'Speichere Änderungen im jeweiligen Aktenbereich. Prüfe Rang und Organisationszuordnung. Dienstnummern werden ausschließlich von Mastern über den Tab Dienstnummern vergeben.']]],
     'uniform-catalog': ['Deine freigegebene Dienstkleidung auf einen Blick.', [
       ['Zuordnung', 'Uniformen werden anhand von Dienstgrad, Abteilung und Einheit aus der Personalakte zugeordnet.'],
       ['Uniformklasse', 'Nutze Suche und Klassenfilter, um die passende Dienstkleidung zu finden.'],
