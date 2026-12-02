@@ -1,4 +1,4 @@
-import {primaryFor,divisionAssignmentFor,validatePrimary,leadershipScopes,directScopes} from "../_lib/organization-hierarchy.js";
+import {primaryFor,divisionAssignmentFor,validatePrimary,leadershipScopes,directScopes,organizations,qualified} from "../_lib/organization-hierarchy.js";
 import { usedPermissionKeys } from "../_lib/permission-usage.js";
 import { workflowDispatch } from "../_lib/workflows.js";
 import { regulationDispatch } from "../_lib/regulations.js";
@@ -184,17 +184,29 @@ async function syncPatrolState(env,patrolId,actorId){
 
 
 const EQUIPMENT_COLUMNS="id,name,category,weapon_class,special_key,description,image_url,rank_rules,organization_rules,active,updated_at";
-// Organization labels mirror the personnel-file selection. No inferred membership.
-const EQUIPMENT_ORGANIZATIONS=Object.freeze(["Internal Affairs Division","Central Division","Northern Division","Patrol Division","Investigative Division","Metropolitan Division","Support Division","Internal Affairs","Patrol Unit","Detective Bureau","Special Weapons and Tactics","Gang Enforcement Detail","Canine (K9)","Police Academy","Public Relations Office","Air Support Division","High Command"]);
+// Use the same organization labels as the v73 personnel hierarchy.
+const EQUIPMENT_ORGANIZATIONS=organizations;
 const equipmentOrganizationKey=value=>EQUIPMENT_ORGANIZATIONS.find(org=>org.toLowerCase()===text(value).toLowerCase());
 function equipmentRankRules(item,person){
  const scopes=item.organization_rules;
  if(scopes==null)return Array.isArray(item.rank_rules)?item.rank_rules:[];
  if(typeof scopes!=="object"||Array.isArray(scopes))return [];
+ try{validatePrimary(person);}catch(_){return [];}
+ const branch=primaryFor(person),keys=[];
  for(const field of [person.unit,person.department]){
-  const key=equipmentOrganizationKey(field);
-  if(key&&Object.hasOwn(scopes,key))return Array.isArray(scopes[key])?scopes[key]:[];
+  const raw=equipmentOrganizationKey(field);
+  if(!raw)continue;
+  const base=raw.replace(/^(Central Division|Northern Division) – /,"");
+  const key=qualified(base,branch);
+  // Legacy generic rules remain a fallback; a branch-specific empty rule is an explicit denial.
+  if(key)keys.push(key);
+  if(!raw.includes(" – "))keys.push(raw);else keys.push(base);
  }
+ // An explicitly recorded secondary division can be used as a fallback for its units.
+ // Do not infer new generic parent grants for existing personnel records.
+ const parent=equipmentOrganizationKey(person.primary_division);
+ if(parent&&parent.includes(" – ")&&branch)keys.push(parent);
+ for(const key of new Set(keys))if(Object.hasOwn(scopes,key))return Array.isArray(scopes[key])?scopes[key]:[];
  return [];
 }
 const EQUIPMENT_CATEGORIES=new Set(["items","weapons","vests"]);
@@ -226,7 +238,7 @@ async function equipmentDispatch(method,args,env,token){
   return {success:true,grant:row};
  }
  if(method==="getEquipmentCatalog"){
-  const [ranks,items,grants,people]=await Promise.all([rankRows(env),db(env,"fib_equipment_catalog",{query:{select:EQUIPMENT_COLUMNS,order:"category.asc,name.asc,id.asc",...(canManage?{}:{active:"eq.true"}),limit:"1000"}}),db(env,"lspd_equipment_special_access",{query:{select:"special_key,enabled,updated_at",user_id:`eq.${au.user.id}`,enabled:"eq.true"}}),db(env,"personnel",{query:{select:"department,unit",user_id:`eq.${au.user.id}`,limit:"1"}})]);
+  const [ranks,items,grants,people]=await Promise.all([rankRows(env),db(env,"fib_equipment_catalog",{query:{select:EQUIPMENT_COLUMNS,order:"category.asc,name.asc,id.asc",...(canManage?{}:{active:"eq.true"}),limit:"1000"}}),db(env,"lspd_equipment_special_access",{query:{select:"special_key,enabled,updated_at",user_id:`eq.${au.user.id}`,enabled:"eq.true"}}),db(env,"personnel",{query:{select:"department,unit,primary_division",user_id:`eq.${au.user.id}`,limit:"1"}})]);
   const person=people?.[0]||{};
   const activeRanks=(ranks||[]).filter(r=>r.active!==false);
   const ownRank=activeRanks.find(r=>String(r.id)===String(au.user.rank))||activeRanks.find(r=>r.name===au.user.rank);
@@ -240,7 +252,7 @@ async function equipmentDispatch(method,args,env,token){
    const {rank_rules,organization_rules,...item}=x;
    return [{...item,special_key:special,grantVersion:special?ownGrants.get(special)?.updated_at:undefined,quantity:rule.quantity,ammunition:x.category==="weapons"?rule.ammunition:undefined}];
   });
-  return {profile:{id:au.user.id,name:au.user.name,rank:ownRank?.name||"Kein aktiver Rang",rankId:ownId,department:text(person.department),unit:text(person.unit)},organizations:canManage?EQUIPMENT_ORGANIZATIONS:[],canManage,canManageSpecial,personal,blocked,specials:SPECIAL_EQUIPMENT,ownSpecial:[...ownGrants.keys()],items:canManage?items:[],ranks:canManage?activeRanks.map(r=>({id:r.id,name:r.name,level:r.level})):[]};
+  return {profile:{id:au.user.id,name:au.user.name,rank:ownRank?.name||"Kein aktiver Rang",rankId:ownId,department:text(person.department),unit:text(person.unit),primaryDivision:primaryFor(person)},organizations:canManage?EQUIPMENT_ORGANIZATIONS:[],canManage,canManageSpecial,personal,blocked,specials:SPECIAL_EQUIPMENT,ownSpecial:[...ownGrants.keys()],items:canManage?items:[],ranks:canManage?activeRanks.map(r=>({id:r.id,name:r.name,level:r.level})):[]};
  }
  if(!canManage)throw recordError("Keine Berechtigung zur Ausrüstungsverwaltung.",403);
  if(method==="deleteEquipmentItem"){
@@ -305,7 +317,8 @@ async function uniformDispatch(method,args,env,token){
     try{validatePrimary(person);}catch(_){return {rule:null,items:[]};}
     const department=text(person.department),unit=text(person.unit);
     const normalize=v=>String(v||"").trim().toLowerCase().replace(/\s*[–—-]\s*/g," – ").replace(/\s+/g," ");
-    const dept=normalize(department),sub=normalize(unit),primary=normalize(primaryFor(person));
+    const unqualify=v=>normalize(v).replace(/^(central division|northern division) – /,"");
+    const dept=unqualify(department),sub=unqualify(unit),primary=normalize(primaryFor(person));
     // Match existing organization rules, not rank or callsign. A specific unit
     // takes priority over a broader division; do not invent missing class rules.
     const aliases={
@@ -373,6 +386,7 @@ async function uniformDispatch(method,args,env,token){
       personalItemIds:personalItems.map(x=>x.id),
       leadershipCatalogs,
       rules:au.master?(rules||[]):(rule?[rule]:[]),
+      organizations:au.master?organizations:[],
       canManage:au.master===true
     };
   }
