@@ -103,7 +103,7 @@ button{cursor:pointer}
 .content .records-page,.content .wanted-page,.content .warrants-page,.content .lawyers-page,.content .vehicle-catalog-page{padding:22px 24px 70px!important}.content :is(.records-title,.wanted-title,.warrants-title,.lawyers-title,.vc-title){color:var(--lspd-navy-900)!important}.content :is(.records-description,.records-toolbar-description,.wanted-subtitle,.warrants-subtitle,.lawyers-subtitle,.vc-subtitle){color:var(--lspd-muted)!important}.content :is(.records-tabs,.system-tabs){border-bottom:1px solid var(--lspd-line)!important}.content :is(.records-tab,.system-tab){color:var(--lspd-muted)!important}.content :is(.records-tab.active,.system-tab.active){color:var(--lspd-navy-900)!important;border-color:var(--lspd-gold)!important}.content :is(.records-detail-section,.records-detail-meta-card,.wanted-detail-card,.warrant-card-details,.warrants-analysis-card,.lawyers-card,.vc-card){background:#fff!important;border:1px solid var(--lspd-line)!important;color:var(--lspd-text)!important}.content :is(.records-detail-meta-label,.records-detail-section-title,.wanted-detail-label,.warrant-detail-label,.warrant-processor,.warrants-stat-label,.lawyers-stat-label,.vc-count){color:var(--lspd-muted)!important}.content :is(.records-detail-meta-value,.wanted-detail-value,.warrant-detail-value,.warrant-defendant,.warrant-crime,.warrants-stat-value,.lawyers-stat-value,.vc-name){color:var(--lspd-navy-900)!important}.content .warrant-priority{border-radius:5px!important}.content :is(.warrants-stat-card.priority-high,.wanted-danger){background:#fff3f3!important;border-color:#efc6ca!important}.content :is(.warrants-stat-card.priority-low,.warrants-stat-card.priority-normal){background:#f4f8fc!important;border-color:var(--lspd-line)!important}.content .vc-filter{background:#fff!important;border:1px solid var(--lspd-line)!important;color:var(--lspd-text-2)!important}.content .vc-filter.active{background:var(--lspd-blue-100)!important;color:var(--lspd-navy-900)!important;border-color:#a9bfd4!important}.content .vc-image,.content .vc-no-image{background:var(--lspd-surface-3)!important;color:var(--lspd-muted)!important}
 
 /* System administration */
-.content .system-page{padding:22px 24px 70px!important}.content .system-section{background:#fff!important;border:1px solid var(--lspd-line)!important}.content .system-section.active{border-color:#9eb7ce!important}.content :is(.permission-category,.permission-item,.rank-permission-layout,.rank-permission-sidebar){background:var(--lspd-surface-2)!important;border-color:var(--lspd-line)!important;color:var(--lspd-text)!important}.content :is(.permission-category-title,.permission-item-name,.rank-permission-title){color:var(--lspd-navy-900)!important}.content :is(.permission-item-key,.permission-item-content,.rank-permission-description){color:var(--lspd-muted)!important}.content .system-custom-select-trigger{background:#fff!important;border:1px solid var(--lspd-line-strong)!important;color:var(--lspd-text)!important}.content .system-custom-select-menu{background:#fff!important;border:1px solid var(--lspd-line)!important;box-shadow:var(--lspd-shadow-lg)!important}
+.content .system-page{padding:22px 24px 70px!important}.content .system-section{background:#fff!important;border:1px solid var(--lspd-line)!important}.content .system-section.active{border-color:#9eb7ce!important}.content :is(.permission-category,.permission-item,.rank-permission-layout,.rank-permission-sidebar){background:var(--lspd-surface-2)!important;border-color:var(--lspd-line)!important;color:var(--lspd-text)!important}.content :is(.permission-category-title,.permission-item-name,.rank-permission-title){color:var(--lspd-navy-900)!important}.content :is(.permission-item-key,.permission-item-content,.rank-permission-description){color:var(--lspd-muted)!important}
 
 /* Generic CRUD modules: announcements, bonuses, calendar, gangs, logs, vacations */
 .content .mdt-module{max-width:1320px!important;margin:0 auto!important;padding:24px!important;color:var(--lspd-text)!important}.content .mdt-module h2{font-size:23px!important;font-weight:800!important;color:var(--lspd-navy-900)!important;margin:0 0 6px!important}.content .mdt-module .sub{color:var(--lspd-muted)!important;margin-bottom:20px!important}.content .mdt-module .toolbar{gap:9px!important;margin:16px 0!important}.content .mdt-module .form{background:#fff!important;border:1px solid var(--lspd-line)!important;border-radius:10px!important;padding:16px!important;box-shadow:var(--lspd-shadow)!important}.content .mdt-module .item{background:#fff!important;border:1px solid var(--lspd-line)!important;border-radius:9px!important;padding:16px!important;box-shadow:var(--lspd-shadow)!important}.content .mdt-module .item h3{color:var(--lspd-navy-900)!important}.content .mdt-module .meta,.content .mdt-module .message,.content .mdt-module .empty{color:var(--lspd-muted)!important}.content .mdt-module .empty{background:var(--lspd-surface-2)!important;border:1px dashed var(--lspd-line-strong)!important}.content .mdt-module input,.content .mdt-module textarea,.content .mdt-module select{background:#fff!important;color:var(--lspd-text)!important;border:1px solid var(--lspd-line-strong)!important;border-radius:7px!important}.content .mdt-module button{background:var(--lspd-navy-800)!important;color:#fff!important;border:1px solid var(--lspd-navy-800)!important;border-radius:7px!important}.content .mdt-module button.secondary{background:var(--lspd-surface-2)!important;color:var(--lspd-text-2)!important;border:1px solid var(--lspd-line-strong)!important}.content .mdt-module button.danger{background:var(--lspd-danger-bg)!important;color:var(--lspd-danger)!important;border:1px solid #efc6ca!important}.content :is(.modal-header,.modal-footer){background:var(--lspd-surface-2)!important;border-color:var(--lspd-line)!important}.content :is(.modal-title,.dropdown-item,.agents-rank-option,.patrol-user-option){color:var(--lspd-text)!important}.content :is(.dropdown-item:hover,.agents-rank-option:hover,.patrol-user-option:hover){background:var(--lspd-blue-100)!important;color:var(--lspd-navy-900)!important}.content :is(.empty,.dashboard-empty,.agents-empty-list,.patrol-empty,.records-empty,.wanted-state,.warrants-empty,.vc-empty,.ifines-empty){color:var(--lspd-muted)!important}.content :is(.loading,.agents-loading,.records-loading,.wanted-state.loading,.warrants-loading,.vc-loading){color:var(--lspd-muted)!important}
@@ -953,40 +953,6 @@ html body #pageContainer .content :is(.dashboard,.agents-page,.patrols-page,.fin
 #fibGlobalModalOverlay .fib-global-modal-body :is(input,textarea,select) {
   color-scheme:light !important;
 }
-#fibGlobalModalOverlay .fib-global-modal-body :is(select,.fib-ui-select-trigger) {
-  background:#fff !important;
-  color:#243b53 !important;
-  border-color:#cbd7e4 !important;
-}
-#fibGlobalModalOverlay .fib-ui-select-trigger {
-  min-height:38px !important;
-  border-radius:8px !important;
-  box-shadow:none !important;
-}
-#fibGlobalModalOverlay .fib-ui-select-trigger:hover,
-#fibGlobalModalOverlay .fib-ui-select-trigger[aria-expanded="true"] {
-  background:#f7fafc !important;
-  border-color:#9eb8d0 !important;
-}
-#fibGlobalModalOverlay .fib-ui-select-menu {
-  background:#fff !important;
-  border:1px solid #cbd7e4 !important;
-  border-radius:8px !important;
-  box-shadow:0 14px 36px rgba(19,47,75,.18) !important;
-  padding:5px !important;
-}
-#fibGlobalModalOverlay .fib-ui-select-option {
-  background:#fff !important;
-  color:#243b53 !important;
-  border-radius:6px !important;
-}
-#fibGlobalModalOverlay .fib-ui-select-option:hover,
-#fibGlobalModalOverlay .fib-ui-select-option.active,
-#fibGlobalModalOverlay .fib-ui-select-option.selected {
-  background:#eaf2f9 !important;
-  color:#17395f !important;
-}
-
 /* Leitstelle: compact single-row patrol unit */
 .content .patrols-page .patrol-group { margin: 0 0 10px !important; }
 .content .patrols-page .patrol-group-title {

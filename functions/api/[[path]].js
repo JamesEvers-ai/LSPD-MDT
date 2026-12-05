@@ -1,4 +1,4 @@
-import {primaryFor,divisionAssignmentFor,validatePrimary,leadershipScopes,directScopes,organizations,qualified} from "../_lib/organization-hierarchy.js";
+import {primaryFor,divisionAssignmentFor,validatePrimary,effectivePersonnel,leadershipScopes,directScopes,organizations,qualified} from "../_lib/organization-hierarchy.js";
 import { usedPermissionKeys } from "../_lib/permission-usage.js";
 import { workflowDispatch } from "../_lib/workflows.js";
 import { regulationDispatch } from "../_lib/regulations.js";
@@ -192,6 +192,7 @@ function equipmentRankRules(item,person){
  if(scopes==null)return Array.isArray(item.rank_rules)?item.rank_rules:[];
  if(typeof scopes!=="object"||Array.isArray(scopes))return [];
  try{validatePrimary(person);}catch(_){return [];}
+ person=effectivePersonnel(person);
  const branch=primaryFor(person),keys=[];
  for(const field of [person.unit,person.department]){
   const raw=equipmentOrganizationKey(field);
@@ -315,6 +316,7 @@ async function uniformDispatch(method,args,env,token){
     const department=text(person.department),unit=text(person.unit);
     function uniformSelection(person){
     try{validatePrimary(person);}catch(_){return {rule:null,items:[]};}
+    person=effectivePersonnel(person);
     const department=text(person.department),unit=text(person.unit);
     const normalize=v=>String(v||"").trim().toLowerCase().replace(/\s*[–—-]\s*/g," – ").replace(/\s+/g," ");
     const unqualify=v=>normalize(v).replace(/^(central division|northern division) – /,"");
@@ -1022,7 +1024,7 @@ async function dispatchCore(method,args,env,token){
   if(text(old.department)!==department||text(old.primary_division)!==resolved){
    if(rows?.length)await db(env,"personnel",{method:"PATCH",query:{user_id:`eq.${uid}`},body:payload,prefer:"return=minimal"});
    else await db(env,"personnel",{method:"POST",body:{user_id:uid,...payload},prefer:"return=minimal"});
-   clearAuthCaches();await writePersonnelHistory(env,au,uid,"profile_updated","Geändert: Abteilung / Primärdivision");
+   clearAuthCaches();await writePersonnelHistory(env,au,uid,"profile_updated","Geändert: Abteilung / zusätzliche Division");
   }
   return {success:true,department,primaryDivision:primaryFor({...payload,unit:old.unit}),divisionAssignment:resolved};
  }
@@ -1031,7 +1033,7 @@ async function dispatchCore(method,args,env,token){
   const target=await db(env,"users",{query:{select:"id,rank",id:`eq.${uid}`,limit:"1"}});if(!target?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
   const existingRows=await db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}});
   const before=existingRows?.[0]||{}; const oldRank=String(target[0].rank||""); const rankId=text(data.rankId);
-  const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",primaryDivision:"Übergeordnete Division",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
+  const labels={serviceNumber:"Dienstnummer",phone:"Telefon",callSign:"Callsign",department:"Abteilung",unit:"Einheit",primaryDivision:"Zusätzliche Division",email:"E-Mail",address:"Adresse",entryDate:"Eintrittsdatum",personnelStatus:"Personalstatus",note:"Personalnotiz",rankId:"Dienstgrad"};
   const values={serviceNumber:text(before.service_number),phone:text(data.phone),callSign:text(data.callSign),department:text(data.department),unit:text(data.unit),email:text(data.email),address:text(data.address),entryDate:data.entryDate||null,personnelStatus:text(data.personnelStatus),note:text(data.note)};
   values.primaryDivision=validatePrimary({department:values.department,unit:values.unit,primary_division:text(data.divisionAssignment??(data.primaryDivision===undefined?before.primary_division:data.primaryDivision))});
   const changed=[]; const compare=(a,b)=>String(a??"")===String(b??"");

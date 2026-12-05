@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}?v=75`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=77`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);

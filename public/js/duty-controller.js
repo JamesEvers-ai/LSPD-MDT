@@ -105,9 +105,28 @@
     if(end){end.hidden=!onDuty;end.style.display=onDuty?'inline-flex':'none';end.disabled=saving||!ready;}
     const hint=document.getElementById('fibDutySelectionHint'); if(hint)hint.textContent=onDuty?'Dienststatus aktiv – Änderungen werden in die bestehende Streife übernommen.':'Einsatzort, Status und Fahrzeug auswählen.';
   }
-  function render(key){activeKey=key;picker.querySelector('#fibDutyPickerTitle').textContent=labels[key];const root=picker.querySelector('#fibDutyOptions');root.className='fib-duty-options'+(key==='activity'?' fib-duty-options-warm':'');root.innerHTML='';(options[key]||[]).forEach(item=>{const b=document.createElement('button');b.type='button';b.className='fib-duty-option';b.textContent=item;b.setAttribute('aria-pressed',String(state[key]===item));const c=safeColor(key==='tenCode'?colorConfig.tenCodeColors?.[item]:colorConfig.statusColors?.[item]);if(c){b.style.borderColor=c;b.style.color=c;}b.disabled=saving||!ready;b.addEventListener('click',()=>{close();if(saving||!ready||state[key]===item)return;if(onDuty)mutate('updateOwnDuty',{field:key==='vehicle'?'vehicleType':key,value:item});else{state[key]=item;update();}});root.appendChild(b);});}
-  function open(key,trigger){render(key);picker.hidden=false;picker.style.position='fixed';const r=trigger&&trigger.getBoundingClientRect();const w=Math.min(400,innerWidth-16);picker.style.width=w+'px';if(r){picker.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';let top=r.bottom+6;const h=Math.min(innerHeight*.65,500);if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);picker.style.top=top+'px';picker.style.maxHeight=h+'px';}}
-  function close(){picker.hidden=true;document.querySelectorAll('[data-duty-picker-trigger]').forEach(e=>e.setAttribute('aria-expanded','false'));}
+  function render(key){activeKey=key;picker.querySelector('#fibDutyPickerTitle').textContent=labels[key];const root=picker.querySelector('#fibDutyOptions');root.className='fib-duty-options'+(key==='activity'?' fib-duty-options-warm':'');root.innerHTML='';(options[key]||[]).forEach(item=>{const b=document.createElement('button');b.type='button';b.className='fib-duty-option';b.textContent=item;b.setAttribute('aria-pressed',String(state[key]===item));const c=safeColor(key==='tenCode'?colorConfig.tenCodeColors?.[item]:colorConfig.statusColors?.[item]);if(c)b.style.setProperty('--duty-option-color',c);b.disabled=saving||!ready;b.addEventListener('click',()=>{close();if(saving||!ready||state[key]===item)return;if(onDuty)mutate('updateOwnDuty',{field:key==='vehicle'?'vehicleType':key,value:item});else{state[key]=item;update();}});root.appendChild(b);});}
+  let anchor=null;
+  function positionPicker(){
+    if(picker.hidden||!anchor)return;
+    const r=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=innerHeight;
+    if(!r.width||!r.height||r.bottom<0||r.top>vh){close();return;}
+    const w=Math.min(440,vw-20),below=Math.max(0,vh-r.bottom-15),above=Math.max(0,r.top-15);
+    picker.style.width=w+'px';picker.style.left=Math.max(10,Math.min(r.left,vw-w-10))+'px';picker.style.right='auto';
+    picker.style.maxHeight='none';picker.style.top='0px';
+    const desired=Math.min(500,picker.scrollHeight+2),up=below<desired&&above>below;
+    const available=Math.min(500,up?above:below);if(available<64){close();return;}
+    picker.style.maxHeight=available+'px';picker.style.top=(up?r.top-5-picker.getBoundingClientRect().height:r.bottom+5)+'px';
+  }
+  function open(key,trigger){
+    if(!picker.hidden&&anchor===trigger){close();return;}
+    close();window.FIB_MDT_SELECTS?.close();anchor=trigger;render(key);picker.hidden=false;picker.style.position='fixed';
+    trigger.setAttribute('aria-expanded','true');positionPicker();
+  }
+  function close(){picker.hidden=true;anchor=null;document.querySelectorAll('[data-duty-picker-trigger]').forEach(e=>e.setAttribute('aria-expanded','false'));}
+  window.addEventListener('resize',positionPicker,{passive:true});
+  window.addEventListener('fib-mdt:navigated',close);
+  window.addEventListener('blur',close);
   update();
   sync(true);
   document.addEventListener('click', e => {
@@ -115,7 +134,6 @@
     if (trigger) {
       const key = trigger.dataset.dutyPickerTrigger;
       if(!ready||saving)return;open(key, trigger);
-      trigger.setAttribute('aria-expanded', 'true');
       return;
     }
     if (e.target.closest('#fibDutyStartButton')) {

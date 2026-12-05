@@ -2222,12 +2222,12 @@
 
 
                         <div class="agents-form-group">
-                            <label class="agents-form-label" for="agentPrimaryDivision">Übergeordnete Division</label>
+                            <label class="agents-form-label" for="agentPrimaryDivision">Zusätzliche Division</label>
                             <select id="agentPrimaryDivision" class="agents-form-select fib-modal-select"${editDisabled}>
                               <option value="">Keine / automatisch bei eindeutiger Zuordnung</option>
-                              ${["Central Division","Northern Division","Internal Affairs Division","Central Division – Patrol Division","Northern Division – Patrol Division","Central Division – Investigative Division","Northern Division – Investigative Division","Metropolitan Division","Support Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.divisionAssignment||agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}
+                              ${["Central Division","Northern Division","Internal Affairs Division","Central Division – Patrol Division","Northern Division – Patrol Division","Central Division – Investigative Division","Northern Division – Investigative Division","Metropolitan Division","Support Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.divisionAssignment??agent.primaryDivision??"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}
                             </select>
-                            <div class="agents-form-hint">Patrol und Investigative jeweils mit Central oder Northern auswählen. Metropolitan gehört zu Central, Support zu Northern.</div>
+                            <div class="agents-form-hint">Frei wählbar, auch identisch mit der Abteilung. Bei Patrol und Investigative Central oder Northern angeben. Die eigentliche Abteilung hat bei Zugriffsrechten Vorrang.</div>
                         </div>
 
                         <div class="agents-form-group">
@@ -2743,7 +2743,7 @@
                   <option value="">Keine Abteilung</option>${departments}
                 </select>
               </div>
-              <div class="agents-form-group"><label class="agents-form-label" for="agentPrimaryDivisionWorkspace">Übergeordnete Division</label><select id="agentPrimaryDivisionWorkspace" class="agents-form-select fib-modal-select" ${canEditOfficers()?"":"disabled"}><option value="">Keine / automatisch</option>${["Central Division","Northern Division","Internal Affairs Division","Central Division – Patrol Division","Northern Division – Patrol Division","Central Division – Investigative Division","Northern Division – Investigative Division","Metropolitan Division","Support Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.divisionAssignment||agent.primaryDivision||"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}</select><div class="agents-form-hint">Patrol und Investigative sind nach Central und Northern getrennt.</div></div>
+              <div class="agents-form-group"><label class="agents-form-label" for="agentPrimaryDivisionWorkspace">Zusätzliche Division</label><select id="agentPrimaryDivisionWorkspace" class="agents-form-select fib-modal-select" ${canEditOfficers()?"":"disabled"}><option value="">Keine / automatisch</option>${["Central Division","Northern Division","Internal Affairs Division","Central Division – Patrol Division","Northern Division – Patrol Division","Central Division – Investigative Division","Northern Division – Investigative Division","Metropolitan Division","Support Division"].map(item=>`<option value="${escapeHtml(item)}" ${String(agent.divisionAssignment??agent.primaryDivision??"")===item?"selected":""}>${escapeHtml(item)}</option>`).join("")}</select><div class="agents-form-hint">Frei wählbar, auch identisch mit der Abteilung. Für Patrol und Investigative bleibt die Central-/Northern-Zuordnung maßgeblich.</div></div>
               ${canEditOfficers()?`<div class="agents-department-workspace-actions"><button type="button" class="agents-system-button agents-system-button-primary" id="agentDepartmentWorkspaceSave">Abteilung speichern</button></div>`:""}
               <div class="agents-department-workspace-info">Die Abteilung steuert die organisatorische Zuordnung der Personalakte. Die Liste darunter zeigt die aktuell zugeordnete Belegschaft. Die Zuordnung wird ohne zusätzliche Datenbankabfrage aus dem bereits geladenen Personalbestand gefiltert.</div>
             </div>

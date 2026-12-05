@@ -806,7 +806,7 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <title>LSPD MDT · v75</title>
+  <title>LSPD MDT · v77</title>
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=370">
   <link rel="shortcut icon" href="/favicon.ico?v=370">
@@ -2662,102 +2662,6 @@
 
 
 
-    /* =====================================================
-       LSPD MDT – ZENTRALE FORMULAR- UND DROPDOWN-OBERFLÄCHE
-       ===================================================== */
-    .fib-ui-select {
-      position: relative;
-      width: 100%;
-      min-width: 0;
-      color:#243447;
-      font:inherit;
-    }
-    .fib-ui-select > select.fib-ui-native-select {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-      z-index: -1 !important;
-    }
-    .fib-ui-select-trigger {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      width: 100%;
-      min-height: 39px;
-      padding: 9px 12px;
-      border:1px solid #cbd5e1;
-      border-radius:8px;
-      background:#fff;
-      color:#243447;
-      font: inherit;
-      font-size: 12px;
-      line-height: 1.35;
-      text-align: left;
-      cursor: pointer;
-      transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
-    }
-    .fib-ui-select-trigger:hover { border-color:#8eabc5; background:#fff; }
-    .fib-ui-select-trigger:focus-visible { outline:none; border-color:#4388cf; box-shadow:0 0 0 3px rgba(67,136,207,.12); }
-    .fib-ui-select-trigger:disabled { opacity:.62; cursor:not-allowed; }
-    .fib-ui-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fib-ui-select-chevron { flex:0 0 auto; color:#61758a; font-size:11px; transition:transform .15s ease; }
-    .fib-ui-select.open .fib-ui-select-chevron { transform: rotate(180deg); }
-    .fib-ui-select-menu {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: calc(100% + 5px);
-      z-index: 20000;
-      display: none;
-      max-height: 240px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-gutter: stable;
-      padding: 5px;
-      border:1px solid #cbd7e4;
-      border-radius:9px;
-      background:#fff;
-      box-shadow:0 12px 30px rgba(16,40,71,.16);
-    }
-    .fib-ui-select.open .fib-ui-select-menu { display: block; }
-    /* Open menus are portaled to body so modal overflow/paint containment cannot clip them. */
-    .fib-ui-select-menu.is-portal {
-      position: fixed !important;
-      inset: auto auto auto auto;
-      z-index: 30000 !important;
-      display: block !important;
-      box-sizing: border-box;
-      min-width: 0;
-      max-width: calc(100vw - 16px);
-      overflow-x: hidden;
-      overscroll-behavior: contain;
-      scroll-behavior: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .fib-ui-select-option {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      min-height: 33px;
-      padding: 8px 10px;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      background:#fff;
-      color:#243b53;
-      font: inherit;
-      font-size: 12px;
-      text-align: left;
-      cursor: pointer;
-    }
-    .fib-ui-select-option:hover, .fib-ui-select-option.active { background:#eaf2f9; color:#17395f; }
-    .fib-ui-select-option.selected { border-color:#cfe0ee; background:#eaf2f9; color:#17395f; }
-    .fib-ui-select-option:disabled { opacity:.55; cursor:not-allowed; }
-    .fib-ui-select-empty { padding:10px; color:#718399; font-size:11px; }
-
     /* Modal-Aktionen verwenden überall dieselbe Gestaltung. */
     .fib-global-modal button,
     .fib-global-modal input,
@@ -2818,9 +2722,10 @@
     @media(max-width:650px) { .fib-duty-picker { right:8px; width:calc(100vw - 16px); max-height:68vh; } .fib-duty-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
 
-  <script src="/js/cloud-api.js?v=75" defer></script>
+  <script src="/js/cloud-api.js?v=77" defer></script>
 <script src="/js/mdt-rich-text.js?v=73" defer></script>
-<link rel="stylesheet" href="/lspd-design.css?v=72">
+<link rel="stylesheet" href="/lspd-design.css?v=76">
+<link rel="stylesheet" href="/lspd-selects.css?v=76">
 <link rel="stylesheet" href="/lspd-page-guide.css?v=69">
 <link rel="stylesheet" href="/lspd-catalogs-v51.css?v=53">
   <link rel="stylesheet" href="/lspd-workspace.css?v=3.75">
@@ -3254,7 +3159,7 @@
 
 
       <div class="sidebar-user">
-        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v75</div>
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v77</div>
 
         <div
           class="user-card"
@@ -7931,6 +7836,7 @@ const NAVIGATION = [
   }
 
   function open(options) {
+    window.FIB_MDT_SELECTS?.close();
     const config = options || {};
     const overlay = byId("fibGlobalModalOverlay");
     const title = byId("fibGlobalModalTitle");
@@ -8047,6 +7953,7 @@ const NAVIGATION = [
   }
 
   function close() {
+    window.FIB_MDT_SELECTS?.close();
     const overlay = byId("fibGlobalModalOverlay");
     const body = byId("fibGlobalModalBody");
     const save = byId("fibGlobalModalSave");
@@ -8084,6 +7991,7 @@ const NAVIGATION = [
   }
 
   function setBody(content) {
+    window.FIB_MDT_SELECTS?.close();
     const body=byId("fibGlobalModalBody"); if(!body)return;
     if(typeof content==="string") body.innerHTML=content; else if(content instanceof Node) body.replaceChildren(content);
   }
@@ -8211,7 +8119,7 @@ const NAVIGATION = [
     document.addEventListener(type, function () { lastInteraction = Date.now(); }, true);
   });
   function safeToRefresh() {
-    if (document.getElementById("lspdPageGuide")?.open) return false;
+    if (document.getElementById("lspdPageGuide")?.open || window.FIB_MDT_SELECTS?.isOpen()) return false;
     const modal = document.getElementById("fibGlobalModalOverlay");
     if (modal && modal.classList.contains("open")) return false;
     if (Date.now() - lastInteraction < 5000) return false;
@@ -8230,190 +8138,7 @@ const NAVIGATION = [
 })();
 </script>
 
-<script>
-/* =========================================================
-   LSPD MDT – ZENTRALER DROPDOWN-MANAGER
-   Native selects werden durch einheitliche Controls ergänzt.
-   Geöffnete Menüs werden in den Vordergrund (document.body)
-   verschoben, passend zum Viewport positioniert und fangen
-   Mausrad-/Touch-Scroll ab, damit nicht das Modal scrollt.
-   ========================================================= */
-(function () {
-  "use strict";
-  if (window.FIB_MDT_SELECTS) return;
-  let openSelect = null;
-  let repositionFrame = 0;
-
-  function labelFor(option) {
-    return option ? (option.label || option.textContent || option.value || "Auswählen") : "Auswählen";
-  }
-  function positionMenu(state) {
-    if (!state || !state.menu || !state.trigger || !state.menu.classList.contains("is-portal")) return;
-    const rect = state.trigger.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth || window.innerWidth;
-    const vh = window.innerHeight || document.documentElement.clientHeight;
-    const gap = 6;
-    const edge = 8;
-    const below = Math.max(0, vh - rect.bottom - gap - edge);
-    const above = Math.max(0, rect.top - gap - edge);
-    state.menu.style.width = Math.max(0, Math.min(rect.width, vw - edge * 2)) + "px";
-    state.menu.style.left = Math.max(edge, Math.min(rect.left, vw - edge - rect.width)) + "px";
-    state.menu.style.right = "auto";
-    state.menu.style.bottom = "auto";
-    const preferAbove = below < 180 && above > below;
-    const available = Math.max(90, Math.min(340, preferAbove ? above : below));
-    state.menu.style.maxHeight = available + "px";
-    // Measure after the max-height constraint has been applied.
-    const menuHeight = Math.min(state.menu.scrollHeight, available);
-    let top = preferAbove ? rect.top - gap - menuHeight : rect.bottom + gap;
-    top = Math.max(edge, Math.min(top, vh - edge - menuHeight));
-    state.menu.style.top = top + "px";
-  }
-  function schedulePosition() {
-    if (!openSelect || repositionFrame) return;
-    repositionFrame = requestAnimationFrame(function () {
-      repositionFrame = 0;
-      if (openSelect) positionMenu(openSelect);
-    });
-  }
-  function closeCurrent() {
-    if (!openSelect) return;
-    const state = openSelect;
-    state.wrapper.classList.remove("open");
-    state.trigger.setAttribute("aria-expanded", "false");
-    state.menu.classList.remove("is-portal");
-    state.menu.style.removeProperty("position");
-    state.menu.style.removeProperty("left");
-    state.menu.style.removeProperty("right");
-    state.menu.style.removeProperty("top");
-    state.menu.style.removeProperty("bottom");
-    state.menu.style.removeProperty("width");
-    state.menu.style.removeProperty("max-height");
-    if (state.menu.parentNode !== state.wrapper) state.wrapper.appendChild(state.menu);
-    openSelect = null;
-  }
-  function refresh(wrapper, select) {
-    const label = wrapper.querySelector(".fib-ui-select-label");
-    const trigger = wrapper.querySelector(".fib-ui-select-trigger");
-    const menu = wrapper._fibMenu || wrapper.querySelector(".fib-ui-select-menu");
-    if (!label || !trigger || !menu) return;
-    const selected = select.options[select.selectedIndex];
-    label.textContent = selected ? labelFor(selected) : (select.getAttribute("data-placeholder") || "Auswählen");
-    trigger.disabled = select.disabled;
-    trigger.title = label.textContent;
-    menu.replaceChildren();
-    if (!select.options.length) {
-      const empty = document.createElement("div");
-      empty.className = "fib-ui-select-empty";
-      empty.textContent = "Keine Optionen verfügbar";
-      menu.appendChild(empty);
-      return;
-    }
-    Array.from(select.options).forEach(function (option, index) {
-      const item = document.createElement("button");
-      item.type = "button";
-      item.className = "fib-ui-select-option" + (option.selected ? " selected" : "") + (index === select.selectedIndex ? " active" : "");
-      item.textContent = labelFor(option);
-      item.disabled = !!option.disabled || !!(option.parentElement && option.parentElement.disabled);
-      item.setAttribute("role", "option");
-      item.setAttribute("aria-selected", option.selected ? "true" : "false");
-      item.addEventListener("click", function () {
-        if (item.disabled) return;
-        select.value = option.value;
-        select.dispatchEvent(new Event("input", { bubbles: true }));
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-        refresh(wrapper, select);
-        closeCurrent();
-        trigger.focus({ preventScroll: true });
-      });
-      menu.appendChild(item);
-    });
-    if (openSelect && openSelect.wrapper === wrapper) schedulePosition();
-  }
-  function enhance(select) {
-    if (!(select instanceof HTMLSelectElement) || select.dataset.fibUiEnhanced === "true") return;
-    if (select.multiple || select.size > 1) return;
-    if (select.matches(".system-select-hidden, [data-fib-select-native-only], [aria-hidden='true']")) return;
-    if (!select.parentElement) return;
-    select.dataset.fibUiEnhanced = "true";
-    select.classList.add("fib-ui-native-select");
-    const wrapper = document.createElement("div");
-    wrapper.className = "fib-ui-select";
-    if (select.className) wrapper.dataset.originalClass = select.className;
-    select.parentNode.insertBefore(wrapper, select);
-    wrapper.appendChild(select);
-    const trigger = document.createElement("button");
-    trigger.type = "button";
-    trigger.className = "fib-ui-select-trigger";
-    trigger.setAttribute("aria-haspopup", "listbox");
-    trigger.setAttribute("aria-expanded", "false");
-    trigger.innerHTML = '<span class="fib-ui-select-label"></span><span class="fib-ui-select-chevron" aria-hidden="true">⌄</span>';
-    const menu = document.createElement("div");
-    menu.className = "fib-ui-select-menu";
-    menu.setAttribute("role", "listbox");
-    wrapper.append(trigger, menu);
-    wrapper._fibMenu = menu;
-    // Stop scroll chaining only after the menu receives the wheel/touch event,
-    // so the menu itself continues to scroll while the modal stays still.
-    menu.addEventListener("wheel", function (event) { event.stopPropagation(); }, { passive: true });
-    menu.addEventListener("touchmove", function (event) { event.stopPropagation(); }, { passive: true });
-    trigger.addEventListener("click", function () {
-      if (select.disabled) return;
-      if (openSelect && openSelect.wrapper === wrapper) { closeCurrent(); return; }
-      closeCurrent();
-      refresh(wrapper, select);
-      const state = { wrapper: wrapper, select: select, trigger: trigger, menu: menu };
-      openSelect = state;
-      wrapper.classList.add("open");
-      trigger.setAttribute("aria-expanded", "true");
-      menu.classList.add("is-portal");
-      document.body.appendChild(menu);
-      positionMenu(state);
-    });
-    trigger.addEventListener("keydown", function (event) {
-      if (!["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) return;
-      event.preventDefault();
-      if (!wrapper.classList.contains("open")) trigger.click();
-      const items = Array.from(menu.querySelectorAll(".fib-ui-select-option:not(:disabled)"));
-      if (!items.length) return;
-      let index = items.findIndex(item => item.classList.contains("active"));
-      if (event.key === "ArrowDown") index = Math.min(items.length - 1, index + 1);
-      else if (event.key === "ArrowUp") index = Math.max(0, index < 0 ? 0 : index - 1);
-      else { (items.find(item => item.getAttribute("aria-selected") === "true") || items[0]).click(); return; }
-      items.forEach(item => item.classList.remove("active"));
-      items[index].classList.add("active");
-      items[index].focus({ preventScroll: true });
-      items[index].scrollIntoView({ block: "nearest" });
-    });
-    select.addEventListener("change", function () { refresh(wrapper, select); });
-    select.addEventListener("input", function () { refresh(wrapper, select); });
-    new MutationObserver(function () { refresh(wrapper, select); }).observe(select, { childList: true, subtree: true, attributes: true, characterData: true });
-    refresh(wrapper, select);
-  }
-  function scan(root) {
-    if (!root) return;
-    if (root.matches && root.matches("select")) enhance(root);
-    if (root.querySelectorAll) root.querySelectorAll("select").forEach(enhance);
-  }
-  document.addEventListener("click", function (event) {
-    if (openSelect && !openSelect.wrapper.contains(event.target) && !openSelect.menu.contains(event.target)) closeCurrent();
-  }, true);
-  document.addEventListener("keydown", function (event) { if (event.key === "Escape") closeCurrent(); }, true);
-  // Scroll containment is attached directly to the menu (not document capture),
-  // allowing the menu's own native scrolling while preventing scroll chaining.
-  window.addEventListener("resize", schedulePosition, { passive: true });
-  window.addEventListener("scroll", schedulePosition, { capture: true, passive: true });
-  const observer = new MutationObserver(function (records) {
-    records.forEach(function (record) { record.addedNodes.forEach(function (node) { if (node.nodeType === 1 && !(openSelect && node === openSelect.menu)) scan(node); }); });
-  });
-  function init() {
-    scan(document);
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true }); else init();
-  window.FIB_MDT_SELECTS = Object.freeze({ refresh: function () { scan(document); }, close: closeCurrent, reposition: schedulePosition });
-})();
-</script>
+<script src="/js/select-manager.js?v=76"></script>
 
   <!-- =====================================================
        TEMPORÄRE EXTERNE AKTENANSICHT
@@ -8438,7 +8163,7 @@ const NAVIGATION = [
 
 
 
-<script src="/js/duty-controller.js?v=67" defer></script>
+<script src="/js/duty-controller.js?v=76" defer></script>
 
 
 <script>

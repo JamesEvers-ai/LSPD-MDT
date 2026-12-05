@@ -1,0 +1,33 @@
+/* One shared light LSPD dropdown style, including body-level portal menus. */
+.fib-ui-select{position:relative;width:100%;min-width:0;max-width:100%;color:#243b53;font:inherit}
+.fib-ui-select>select.fib-ui-native-select{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%);overflow:hidden}
+html body .fib-ui-select .fib-ui-select-trigger{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;min-height:38px;height:auto;padding:8px 11px;border:1px solid #c5d3e1;border-radius:8px;background:#fff;color:#203b56;font:500 14px/1.35 Inter,'Segoe UI',system-ui,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;cursor:pointer;box-shadow:none}
+html body .fib-ui-select .fib-ui-select-trigger:hover,html body .fib-ui-select.open .fib-ui-select-trigger{background:#f5f9fd;border-color:#789dbc}
+html body .fib-ui-select .fib-ui-select-trigger:focus-visible{outline:2px solid #3276b0!important;outline-offset:2px}
+html body .fib-ui-select .fib-ui-select-trigger:disabled{background:#eef2f6;color:#67798b;cursor:not-allowed;opacity:.8}
+.fib-ui-select-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
+.fib-ui-select-chevron{display:flex;flex:none;color:#55718b;transition:transform .12s ease}
+.fib-ui-select.open .fib-ui-select-chevron{transform:rotate(180deg)}
+html body>.fib-ui-select-menu.is-portal{position:fixed;z-index:60000;display:block;box-sizing:border-box;margin:0;min-width:0;max-width:calc(100vw - 20px);padding:5px;border:1px solid #bacddd;border-radius:9px;background:#fff;color:#203b56;font:500 14px/1.4 Inter,'Segoe UI',system-ui,sans-serif;letter-spacing:normal;text-transform:none;text-align:left;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#adbed0 #f3f6fa;box-shadow:0 12px 30px #17345030;isolation:isolate;scroll-behavior:auto}
+html body>.fib-ui-select-menu .fib-ui-select-option{position:relative;display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:36px;margin:0;padding:8px 30px 8px 10px;border:1px solid transparent;border-radius:5px;background:#fff;color:#203b56;font:inherit;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.fib-ui-select-option-text{min-width:0;flex:1}
+html body>.fib-ui-select-menu .fib-ui-select-option.selected{background:#e5eff9;color:#164b78;border-color:#c8dbed;font-weight:650}
+html body>.fib-ui-select-menu .fib-ui-select-option.selected::after{content:'';position:absolute;right:13px;width:6px;height:11px;border:solid #245c8d;border-width:0 2px 2px 0;transform:rotate(45deg)}
+html body>.fib-ui-select-menu .fib-ui-select-option.active,html body>.fib-ui-select-menu .fib-ui-select-option:hover{background:#edf4fa;border-color:#a4bed6}
+html body>.fib-ui-select-menu .fib-ui-select-option[aria-disabled=true]{color:#8794a2;background:#fff;border-color:transparent;cursor:not-allowed}
+.fib-ui-select-group{padding:9px 10px 4px;color:#63788d;font-size:12px;font-weight:700;border-bottom:1px solid #e6edf3}
+.fib-ui-select-empty{padding:12px;color:#60758a;font-size:13px}
+@media(prefers-reduced-motion:reduce){.fib-ui-select-chevron{transition:none}}
+
+.fib-ui-select[hidden]{display:none!important}
+/* The duty picker is a separate, database-configured control; match the menu typography. */
+html body #fibDutyPicker{border:1px solid #bacddd!important;border-radius:9px!important;box-shadow:0 12px 30px #17345030!important;display:flex;flex-direction:column;box-sizing:border-box}
+html body #fibDutyPicker[hidden]{display:none!important}
+html body #fibDutyPicker .fib-duty-picker-head{flex:0 0 auto;background:#f4f8fc!important;padding:10px 12px!important}
+html body #fibDutyPicker .fib-duty-picker-head strong{font:650 14px/1.35 Inter,Segoe UI,system-ui,sans-serif!important;color:#203b56!important}
+html body #fibDutyPicker .fib-duty-picker-scroll{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#adbed0 #f3f6fa}
+html body #fibDutyPicker .fib-duty-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html body #fibDutyPicker .fib-duty-option{position:relative;min-height:38px!important;padding:8px 10px 8px 12px!important;background:#fff!important;border:1px solid #d5e0ea!important;border-left:3px solid var(--duty-option-color,#d5e0ea)!important;color:#203b56!important;font:500 13px/1.4 Inter,Segoe UI,system-ui,sans-serif!important;border-radius:6px!important;overflow-wrap:anywhere;box-shadow:none!important}
+html body #fibDutyPicker .fib-duty-option:hover,html body #fibDutyPicker .fib-duty-option:focus-visible{background:#edf4fa!important;border-color:#a4bed6!important;border-left-color:var(--duty-option-color,#a4bed6)!important}
+html body #fibDutyPicker .fib-duty-option[aria-pressed=true]{background:#e5eff9!important;color:#164b78!important;border-color:#9bbbd8!important;border-left-color:var(--duty-option-color,#3276b0)!important;font-weight:650!important;padding-right:25px!important}
+html body #fibDutyPicker .fib-duty-option[aria-pressed=true]::after{content:"";position:absolute;right:10px;top:50%;width:5px;height:10px;border:solid #245c8d;border-width:0 2px 2px 0;transform:translateY(-65%) rotate(45deg)}
