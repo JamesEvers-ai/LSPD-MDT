@@ -1104,3 +1104,16 @@ html body .sidebar .nav-icon svg{width:20px!important;height:20px!important;flex
 :is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-toolbar{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}
 :is(#pageContainer,#fibGlobalModalOverlay) .mdt-rich-toolbar button{min-width:36px;min-height:32px;padding:5px 10px;border:1px solid #b9cddd;border-radius:6px;background:#edf3f9;color:#173b60;cursor:pointer}
 #fibGlobalModalOverlay .lspd-rich-preview{padding:12px;background:#f7faff;border:1px solid #d6e1eb;border-radius:7px;min-height:55px;max-height:300px;overflow:auto}
+
+/* v78: semantic navigation groups, compact rows and monochrome symbols. */
+.sidebar .sidebar-nav {padding-top:12px!important;padding-bottom:12px!important;scrollbar-width:thin;scrollbar-color:#69839b transparent;}
+.sidebar .nav-section {margin:0 0 8px!important;padding:0 0 8px;border-bottom:1px solid rgba(220,233,246,.13);}
+.sidebar .nav-section:last-child{border-bottom:0;margin-bottom:0!important;padding-bottom:0;}
+.sidebar .nav-section-title{font-size:10px!important;letter-spacing:.065em!important;margin-bottom:4px;padding-top:3px!important;padding-bottom:3px!important;}
+.sidebar .nav-item{height:auto!important;min-height:36px;margin:2px 0!important;}
+.sidebar .nav-icon{color:inherit!important;flex-shrink:0;}
+.sidebar .nav-icon svg{display:block;}
+.sidebar .nav-label{font-size:12px!important;line-height:1.35!important;white-space:normal!important;overflow-wrap:normal;min-width:0;}
+.sidebar.is-collapsed:not(.is-hover-open) .nav-section{margin-bottom:5px!important;padding-bottom:5px;}
+.sidebar.is-collapsed.is-hover-open .nav-item{padding-top:5px!important;padding-bottom:5px!important;}
+.sidebar .nav-item:focus-visible{outline:2px solid #e6edf5;outline-offset:-2px;}

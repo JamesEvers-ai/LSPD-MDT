@@ -12,7 +12,7 @@ export async function regulationDispatch(method,args,env,token,authz){
  const manage=effective(au,'regulations.manage');
  if(['getRegulationHistory','getRegulationVersion','saveRegulation'].includes(method)&&!manage)throw error('Keine Verwaltungsberechtigung.',403);
  if(method==='getRegulations'){
-  const d=args[1]||{},offset=page(d.offset),q={select:META,order:'updated_at.desc,id.asc',offset:String(offset),limit:'51'};
+  const d=args[1]||{},offset=page(d.offset),q={select:META,order:'category.asc,title.asc,id.asc',offset:String(offset),limit:'51'};
   if(!manage)q.status='eq.published';else if(['draft','published','archived'].includes(d.status))q.status='eq.'+d.status;
   const search=str(d.search).slice(0,100).replace(/[^\p{L}\p{N}\s-]/gu,' ').trim();if(search)q.or=`(title.ilike.*${search}*,category.ilike.*${search}*)`;
   const rows=await db(env,TABLE,{query:q});return {items:rows.slice(0,50),hasMore:rows.length>50,canManage:manage};
