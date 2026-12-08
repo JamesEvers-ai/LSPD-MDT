@@ -59,13 +59,13 @@
       ['Aktuelle Fassung', 'Achte auf den Veröffentlichungsstand der Vorschrift. Entwürfe und archivierte Fassungen dienen der Verwaltung.']],
       [['regulations.manage', 'Versionierung', 'Erstelle und bearbeite Vorschriften, veröffentliche die gültige Fassung und nutze die Versionshistorie.']]],
     academy: ['Der Einstieg in die Police Academy.', [
-      ['Schulungsunterlagen', 'Öffne die bereitgestellten Ausbildungsdokumente, um dich auf Schulungen vorzubereiten.'],
+      ['Schulungsunterlagen', 'Öffne die für deinen Rang oder persönlich freigegebenen Ausbildungsdokumente.'],
       ['Prüfungen', 'Wechsle zu Prüfungen & Eignungstests, um die verfügbaren Prüfungen einzusehen.'],
-      ['Ergebnisse', 'Unter Ergebnisse findest du die gespeicherten Prüfungsergebnisse.']]],
+      ['Ergebnisse', 'Unter Ergebnisse findest du deine eigenen gespeicherten Prüfungsergebnisse.']]],
     'academy-documents': ['Ausbildungsunterlagen und Lernmaterialien.', [
       ['Unterlagen auswählen', 'Öffne die für dich verfügbaren Schulungsunterlagen anhand ihres Titels und ihrer Kategorie.'],
       ['PDF-Dokumente', 'Hinterlegte PDF-Dateien werden über die jeweilige Dokumentaktion geöffnet.'],
-      ['Verwaltung', 'Wenn du zur Academy-Verwaltung berechtigt bist, kannst du Unterlagen auch erstellen, bearbeiten und importieren.']]],
+      ['Verwaltung', 'Ausbilder können im Ausbilderbereich Unterlagen erstellen, importieren und ausdrücklich für Dienstgrade oder Mitarbeiter veröffentlichen.']]],
     'academy-tests': ['Prüfungen und Eignungstests der Police Academy.', [
       ['Prüfung auswählen', 'Lies die Angaben zur gewünschten Prüfung und öffne sie über die verfügbare Aktion.'],
       ['Prüfungsfenster', 'Die Prüfung öffnet sich in einem eigenen Fenster. Falls es blockiert wird, erlaube das Öffnen des Fensters.'],

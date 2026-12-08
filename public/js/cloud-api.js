@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}?v=78`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=79`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);
@@ -109,7 +109,7 @@
     finally { if(key && inflightReads.get(key)===requestTask) inflightReads.delete(key); }
     // Any successful write invalidates the shared data cache so subsequent reads
     // reflect changes made by this user. Live/patrol data is never cached above.
-    const isRead=/^(get|list|load|systemGet|dashboardGet|fetch)[A-Z_]/.test(method) || ["getCurrentUser","getSessionInfo","getMyPermissions"].includes(method);
+    const isRead=/^academyGet/.test(method)||/^(get|list|load|systemGet|dashboardGet|fetch)[A-Z_]/.test(method) || ["getCurrentUser","getSessionInfo","getMyPermissions"].includes(method);
     if(!isRead){
       clearDataCache();
       window.dispatchEvent(new CustomEvent("fib-mdt:data-changed", {detail:{method, at:Date.now()}}));
