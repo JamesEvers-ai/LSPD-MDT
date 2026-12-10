@@ -29,8 +29,8 @@
       [['duty.manage', 'Mitarbeiter', 'Mit entsprechender Freigabe kannst du auch Dienstzeiten anderer Mitarbeiter einsehen.']]],
     workspace: ['Der Arbeitsbereich deiner Organisationseinheit.', [
       ['Organisation', 'Der Zugriff richtet sich nach Abteilung und Einheit in deiner Personalakte.'],
-      ['Inhalte', 'Wechsle über die Register zwischen Personal, internen Bekanntmachungen, Aufgaben und Dokumenten. Die Übersicht zeigt Streifendienst und genehmigte Urlaubszeiträume deiner Organisation.']],
-      [['workspace.manage', 'Verwaltung', 'Verwalte Abteilungsinhalte, Zuständigkeiten und Fristen im jeweiligen Bereich.'],['applications.manage','Anträge','Bearbeite eingehende Anträge deiner ausgewählten Organisation, sofern das Antragszentrum für dich freigegeben ist.']]],
+      ['Inhalte', 'Wechsle über die Register zwischen Personal, internen Bekanntmachungen, Aufgaben, Dokumenten, internen Vorschriften und Terminen. Die Übersicht zeigt Streifendienst und genehmigte Urlaubszeiträume deiner Organisation.']],
+      [['workspace.manage', 'Verwaltung', 'Verwalte Abteilungsinhalte, Zuständigkeiten und Fristen im jeweiligen Bereich.'],['applications.manage','Anträge','Bearbeite eingehende Anträge deiner ausgewählten Organisation, sofern das Antragszentrum für dich freigegeben ist.'],['workspace.development','Personalentwicklung','Dokumentiere vertrauliche Personalgespräche, Entwicklungsziele und Wiedervorlagen im freigegebenen Führungsbereich.']]],
     applications: ['Reiche dienstliche Anträge zentral ein.', [
       ['Antragsart wählen', 'Wähle den passenden Antrag, zum Beispiel Versetzung, Abteilungsbewerbung oder FTO-Bewerbung.'],
       ['Einreichen', 'Fülle die vorgesehenen Angaben aus und sende den Antrag an die zuständige Stelle.'],
@@ -71,6 +71,7 @@
       ['Prüfungsfenster', 'Die Prüfung öffnet sich in einem eigenen Fenster. Falls es blockiert wird, erlaube das Öffnen des Fensters.'],
       ['Abschluss', 'Beantworte die Fragen und reiche die Prüfung ein. Ergebnisse findest du im eigenen Modul.']]],
     'academy-pass': ['Dein persönlicher Ausbildungsfortschritt.', [['Ausbildung','Öffne deinen zugewiesenen Pass. Bestandene zugewiesene Prüfungen werden automatisch übernommen.'],['Praxis','Dein zugewiesener FTO bestätigt praktische Ausbildungsschritte.']]],
+    'command-center': ['Führungsübersicht mit berechtigungsabhängigen Kennzahlen.', [['Kennzahlen','Öffne die zugrunde liegenden Module über die Schnellzugriffe.'],['Aktualisieren','Die Werte werden auf Anfrage geladen. Nicht verfügbare Werte sind keine Nullwerte.']]],
     'ai-assistant': ['Wissensassistent für freigegebene Rollenspiel-Unterlagen.', [['Quellen','Wähle bis zu drei freigegebene Texte.'],['Fragen','Sende nur RP-Inhalte ohne echte personenbezogene Daten. KI-Antworten sind keine verbindlichen Dienstanweisungen.']]],
     'academy-results': ['Deine gespeicherten Academy-Ergebnisse.', [
       ['Übersicht', 'Hier findest du die abgeschlossenen Prüfungen mit Punktzahl, Status und Datum.'],
