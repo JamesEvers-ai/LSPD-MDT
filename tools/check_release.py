@@ -37,7 +37,7 @@ for key,value in registry.items():
 nav=index[index.index('const NAVIGATION ='):]
 for key in set(re.findall(r'(?:file|"file"):\s*"(Page_[^"]+)"',nav)):
     if key not in registry:errors.append(f'Navigation references unknown {key}')
-if len(set(registry.values()))!=30:errors.append('Expected 30 distinct internal pages')
+if len(set(registry.values()))!=31:errors.append('Expected 31 distinct internal pages')
 version=json.loads((ROOT/'package.json').read_text())['version'].split('.')[1]
 if f'MDT v{version}' not in index or f'/pages/${{filename}}?v={version}' not in cloud:errors.append('Version mismatch')
 print(f'Checked {len(js)} external JS files, {inline} inline scripts, {len(set(registry.values()))} templates, local script/style assets.')

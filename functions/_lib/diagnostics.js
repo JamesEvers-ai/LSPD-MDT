@@ -13,6 +13,7 @@ export async function schemaDiagnostics(env){
    ["personnel_terminations","id,user_id,document_number,public_token_hash,payload,created_by,created_by_name,created_at"],
    ["lspd_service_regulations","id,title,category,content,status,version,updated_at,updated_by,updated_by_name"],
    ["lspd_duty_sessions","id,user_id,patrol_id,started_at,ended_at,estimated_start"],
+   ["lspd_department_development","id,organization,user_id,user_name,title,body,status,review_date,created_by,updated_by_name,updated_at,version"],
    ["lspd_department_entries","id,organization,kind,title,body,status,due_date,assignee_id,version,updated_at"],
    ["lspd_application_types","id,title,target_organization,choose_organization,active,instructions"],
    ["lspd_applications","id,type_id,applicant_id,target_organization,title,body,status,decision_note,created_at,updated_at"],
@@ -49,5 +50,5 @@ export async function schemaDiagnostics(env){
    ["fib_dispatch_briefings","id,title,description,status,metadata,created_by_name,updated_at"]
   ];
   const checks=[];for(let i=0;i<specs.length;i+=3)checks.push(...await Promise.all(specs.slice(i,i+3).map(async([table,columns])=>{const started=Date.now();try{await db(env,table,{query:{select:columns,limit:"0"}});return {table,ok:true,ms:Date.now()-started};}catch(e){return {table,ok:false,ms:Date.now()-started,code:e?.code||null,error:String(e?.message||e).slice(0,240)};}})));
-  return {success:true,version:"82",checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
+  return {success:true,version:"84",checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
 }

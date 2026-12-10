@@ -1,3 +1,4 @@
+import {commandDispatch} from "../_lib/command-center.js";
 import {aiDispatch} from "../_lib/ai-assistant.js";
 import {academyPassDispatch} from "../_lib/academy-pass.js";
 import {personnelAssistantDispatch} from "../_lib/personnel-assistants.js";
@@ -804,6 +805,7 @@ function boloFields(d){
 }
 async function dispatchCore(method,args,env,token){
  if(/classif(?:ication|ied)/i.test(method))throw Object.assign(new Error("Diese Funktion gehört nicht zum LSPD MDT."),{status:404});
+ const command=await commandDispatch(method,args,env,token);if(command!==undefined)return command;
  const ai=await aiDispatch(method,args,env,token);if(ai!==undefined)return ai;
  const pass=await academyPassDispatch(method,args,env,token);if(pass!==undefined)return pass;
  const assistant=await personnelAssistantDispatch(method,args,env,token);if(assistant!==undefined)return assistant;
@@ -1395,7 +1397,7 @@ async function dispatchCore(method,args,env,token){
 }
 
 const READ_ONLY_METHODS = new Set([
- "getVehicleCatalog","getDashboardStatistics","getMyPermissions","getAllAgents",
+ "getWorkspaceLeadership","getWorkspaceDevelopment","getVehicleCatalog","getDashboardStatistics","getMyPermissions","getAllAgents",
  "getInternalFineCases",
  "getInternalFineCatalog","getInternalFinePersonnel","getInternalSanctionsOverview",
  "getPatrolEligibleUsers","getPatrolTenCodes","getPatrolDutyConfig","getPatrols",
@@ -1454,7 +1456,7 @@ async function dispatch(method,args,env,token){
    ].find(value => value !== undefined && value !== null && value !== "") || null;
    const detailParts = [method];
    const label = result?.title || args?.[0]?.title || args?.[2]?.title || args?.[0]?.name || args?.[1]?.name;
-   if(label) detailParts.push(String(label).slice(0,180));
+   if(label&&method!=="saveWorkspaceDevelopment") detailParts.push(String(label).slice(0,180));
    await writeAudit(env,actor,action,moduleName,itemId,detailParts.join(" · "));
   }catch(error){
    console.warn("Central audit logging skipped:",error?.message||error);
