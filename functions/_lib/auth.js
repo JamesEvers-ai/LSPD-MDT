@@ -9,13 +9,13 @@ const SESSION_HOURS = 8;
 // per API request. A fresh isolate simply behaves exactly as before.
 const SESSION_CACHE_TTL_MS = 5_000;
 const PERMISSION_CACHE_TTL_MS = 15_000;
-const RANK_NAME_CACHE_TTL_MS = 60_000;
 const DEPARTMENT_CACHE_TTL_MS = 15_000;
 const DEPARTMENT_SCOPE_CACHE_TTL_MS = 15_000;
 const MAX_AUTH_CACHE_ENTRIES = 500;
 const sessionCache = new Map();
 const permissionCache = new Map();
-const rankNameCache = new Map();
+const rankCatalogueCache = new Map();
+let authEpoch=0;
 const departmentCache = new Map();
 const departmentScopeCache = new Map();
 
@@ -43,11 +43,29 @@ function cacheSet(cache, key, value, ttl) {
 }
 
 export function clearAuthCaches() {
+  authEpoch++;
   sessionCache.clear();
+  rankCatalogueCache.clear();
   permissionCache.clear();
-  rankNameCache.clear();
   departmentCache.clear();
   departmentScopeCache.clear();
+}
+// Completed values only: never share an in-flight Cloudflare I/O promise between requests.
+export async function allRows(env,table,query){
+  const rows=[];const pageSize=200;
+  for(let offset=0;offset<100000;offset+=pageSize){
+    const page=await db(env,table,{query:{...query,limit:String(pageSize),offset:String(offset)}});
+    if(!Array.isArray(page))throw new Error("Unvollständige Berechtigungsdaten.");
+    rows.push(...page);
+    if(page.length<pageSize)return rows;
+  }
+  throw new Error("Berechtigungsdaten überschreiten das Sicherheitslimit.");
+}
+export async function rankRows(env){
+  const key=String(env.SUPABASE_URL||"");const cached=cacheGet(rankCatalogueCache,key);
+  if(cached!==null)return cached;
+  const epoch=authEpoch,rows=await allRows(env,"ranks",{select:"id,name,short_name,level,active",order:"level.desc,id.asc"});
+  return epoch===authEpoch?cacheSet(rankCatalogueCache,key,rows,PERMISSION_CACHE_TTL_MS):rows;
 }
 const encoder = new TextEncoder();
 const toHex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -119,29 +137,11 @@ export async function publicUser(env, user) {
   // never expose that internal identifier as the visible rank. Resolve it
   // at the auth boundary and cache the small display mapping briefly.
   if (rankValue) {
-    pruneCache(rankNameCache, RANK_NAME_CACHE_TTL_MS);
-    const cachedRankName = cacheGet(rankNameCache, rankValue);
-    if (cachedRankName) {
-      rankName = cachedRankName;
-    } else {
-      try {
-        const byName = await db(env, "ranks", {
-          query: { select: "id,name,short_name,level,active", name: `eq.${rankValue}`, limit: "1" }
-        });
-        if (Array.isArray(byName) && byName[0]?.name) {
-          rankName = String(byName[0].name);
-        } else {
-          const byId = await db(env, "ranks", {
-            query: { select: "id,name,short_name,level,active", id: `eq.${rankValue}`, limit: "1" }
-          });
-          if (Array.isArray(byId) && byId[0]?.name) rankName = String(byId[0].name);
-        }
-        if (rankName && rankName !== rankValue) cacheSet(rankNameCache, rankValue, rankName, RANK_NAME_CACHE_TTL_MS);
-      } catch (error) {
-        // Keep the stored value as a last-resort fallback; authentication itself
-        // must not fail just because the rank catalogue is temporarily unavailable.
-      }
-    }
+    try {
+      const rows=await rankRows(env);
+      const rank=rows.find(r=>String(r.name)===rankValue)||rows.find(r=>String(r.id)===rankValue);
+      if(rank?.name)rankName=String(rank.name);
+    } catch { /* Preserve existing display fallback. */ }
   }
 
   return {
@@ -171,9 +171,10 @@ async function getDepartmentPermissionScope(env) {
   const cacheKey = String(env.SUPABASE_URL || "");
   const cached = cacheGet(departmentScopeCache, cacheKey);
   if (cached) return cached;
+  const epoch=authEpoch;
   const [links, permissions] = await Promise.all([
-    db(env, "department_permissions", { query: { select: "department,permission_id", limit: "5000" } }),
-    db(env, "permissions", { query: { select: "id,key", limit: "5000" } })
+    allRows(env,"department_permissions",{select:"department,permission_id",order:"department.asc,permission_id.asc"}),
+    allRows(env,"permissions",{select:"id,key",order:"id.asc"})
   ]);
   const keyById = new Map((permissions || []).filter(isLspdPermission).map(p => [String(p.id), String(p.key || "")]).filter(([,key]) => key));
   const scoped = new Set();
@@ -186,8 +187,8 @@ async function getDepartmentPermissionScope(env) {
     if (!byDepartment.has(department)) byDepartment.set(department, new Set());
     byDepartment.get(department).add(key);
   }
-  const result = { scopedPermissions: [...scoped], byDepartment: [...byDepartment.entries()].map(([department, values]) => [department, [...values]]) };
-  return cacheSet(departmentScopeCache, cacheKey, result, DEPARTMENT_SCOPE_CACHE_TTL_MS);
+  const result = { permissions:permissions.filter(isLspdPermission), scopedPermissions: [...scoped], byDepartment: [...byDepartment.entries()].map(([department, values]) => [department, [...values]]) };
+  return epoch===authEpoch?cacheSet(departmentScopeCache, cacheKey, result, DEPARTMENT_SCOPE_CACHE_TTL_MS):result;
 }
 
 export async function getPermissions(env, user) {
@@ -197,25 +198,19 @@ export async function getPermissions(env, user) {
   const cached = cacheGet(permissionCache, cacheKey);
   if (cached) return cached;
 
-  const ranks = await db(env, "ranks", {
-    query: { select: "id,name,short_name,level,active", name: `eq.${String(user.rank || "")}`, limit: "1" }
-  });
-  let rank = Array.isArray(ranks) ? ranks[0] : null;
-  if (!rank && user.rank) {
-    const byId = await db(env, "ranks", { query: { select: "id,name,short_name,level,active", id: `eq.${String(user.rank)}`, limit: "1" } });
-    rank = Array.isArray(byId) ? byId[0] : null;
-  }
-  const ids = rank?.id ? (await db(env, "rank_permissions", { query: { select: "permission_id", rank_id: `eq.${rank.id}` } }) || []).map(x => x.permission_id).filter(Boolean) : [];
-  const permissions = ids.length ? await db(env, "permissions", { query: { select: "id,key", id: `in.(${ids.join(",")})` } }) : [];
-  const department = await getUserDepartment(env, user.id);
-  const scope = await getDepartmentPermissionScope(env);
+  const epoch=authEpoch;
+  const [ranks,department,scope]=await Promise.all([rankRows(env),getUserDepartment(env,user.id),getDepartmentPermissionScope(env)]);
+  const rank=ranks.find(r=>String(r.name)===String(user.rank||""))||ranks.find(r=>String(r.id)===String(user.rank||""));
+  const ids=new Set(rank?.id?(await allRows(env,"rank_permissions",{select:"permission_id",rank_id:`eq.${rank.id}`,order:"permission_id.asc"})).map(x=>String(x.permission_id)):[]);
+  const permissions=scope.permissions.filter(p=>ids.has(String(p.id)));
   const byDepartment = new Map(scope.byDepartment || []);
   const departmentPermissions = department ? (byDepartment.get(department) || []) : [];
-  return cacheSet(permissionCache, cacheKey, {
+  const result={
     master: false,
     permissions: (Array.isArray(permissions) ? permissions : []).filter(isLspdPermission).map(p => String(p.key || "")).filter(Boolean),
     department,
     departmentPermissions,
     departmentScopedPermissions: scope.scopedPermissions || []
-  }, PERMISSION_CACHE_TTL_MS);
+  };
+  return epoch===authEpoch?cacheSet(permissionCache,cacheKey,result,PERMISSION_CACHE_TTL_MS):result;
 }
