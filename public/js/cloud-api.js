@@ -5,7 +5,7 @@
   const pages = {
     Page_Dashboard:"dashboard.html", Page_Agents:"agents.html", Page_System:"system.html",
     Page_Patrols:"patrols.html", Page_Records:"records.html", "Page_Records(2)":"records.html",
-    Page_Announcements:"announcements.html", Page_Academy:"academy.html", Page_AcademyDocuments:"academy-documents.html", Page_AcademyTests:"academy-tests.html", Page_AcademyResults:"academy-results.html", Page_Vacations:"vacations.html", Page_IFines:"ifines.html", Page_VehicleCatalog:"vehicle-catalog.html", Page_UniformCatalog:"uniform-catalog.html", Page_Armory:"armory.html",
+    Page_Announcements:"announcements.html", Page_Academy:"academy.html", Page_AcademyPass:"academy-pass.html", Page_AiAssistant:"ai-assistant.html", Page_AcademyDocuments:"academy-documents.html", Page_AcademyTests:"academy-tests.html", Page_AcademyResults:"academy-results.html", Page_Vacations:"vacations.html", Page_IFines:"ifines.html", Page_VehicleCatalog:"vehicle-catalog.html", Page_UniformCatalog:"uniform-catalog.html", Page_Armory:"armory.html",
     Page_Fines:"fines.html", Page_Lawyers:"lawyers.html", Page_Warrants:"warrants.html",
     Page_DutyHistory:"duty-history.html", Page_Workspace:"workspace.html", Page_Applications:"applications.html", Page_Regulations:"regulations.html", Page_Organization:"organization.html", Page_Wanted:"wanted.html", Page_Calendar:"calendar.html", Page_Gangs:"gangs.html", Page_Bonuses:"bonuses.html", Page_Logs:"logs.html"
   };
@@ -18,10 +18,10 @@
   let cacheEpoch = 0;
   const inflightReads = new Map();
   const LIVE_OR_AUTH_READS = new Set([
-    "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
+    "getApiDiagnostics", "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
     "getDashboardStats", "getDashboardStatistics", "getActivePatrols",
     "getLivePatrols", "getCurrentSession", "getNotifications", "getDutyHistory", "getWorkspace", "getApplications", "getApplicationTypes", "getRegulations", "getRegulation", "getRegulationHistory", "getRegulationVersion",
-    "getWarrantStatistics", "getRecords", "getRecord", "getRecordShares", "getEquipmentCatalog", "getEquipmentSpecialAccess", "getVacationRequests", "getFinanceAccess", "getBonusData", "getAccountingData", "getPersonnelFileBundle", "getPersonnelHistory", "getPersonnelBadgeData"
+    "getWarrantStatistics", "getRecords", "getRecord", "getRecordShares", "getEquipmentCatalog", "getEquipmentSpecialAccess", "getVacationRequests", "getFinanceAccess", "getBonusData", "getAccountingData", "getPersonnelFileBundle", "getPersonnelHistory", "getPersonnelBadgeData", "getPersonnelAssistant"
   ]);
   let lastToken = null;
   const publicMethods = new Set(["login","requestAccount","getExternalRecord"]);
@@ -36,9 +36,9 @@
   }
   window.addEventListener("fib-mdt:session-cleared",()=>{clearDataCache();inflightReads.clear();lastToken=null;});
 
-  function err(payload,status){ const e=new Error(payload?.message||payload?.error||`API-Fehler (HTTP ${status})`); e.status=status; e.code=payload?.code; return e; }
+  function err(payload,status){ const e=new Error(payload?.message||payload?.error||`API-Fehler (HTTP ${status})`); e.status=status; e.code=payload?.code; e.requestId=payload?.requestId; return e; }
   function getToken(){ return sessionStorage.getItem(TOKEN_KEY)||""; }
-  function clearDataCache(){ dataCache.clear(); cacheEpoch++; }
+  function clearDataCache(){ dataCache.clear(); inflightReads.clear(); cacheEpoch++; }
   function isCacheableRead(method){
     if (LIVE_OR_AUTH_READS.has(method)) return false;
     return /^(get|list|load|systemGet|dashboardGet|fetch)[A-Z_]/.test(method);
@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}?v=79`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=82.1`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);
@@ -99,7 +99,7 @@
         body:JSON.stringify(/^academy/.test(method)?{method,args,token}:{args,token})
       });
       let payload={}; try{payload=await response.json()}catch{}
-      if(!response.ok){const error=err(payload,response.status);error.method=method;error.route=route;if(response.status>=500)console.error("[LSPD MDT] API-Serverfehler",{method,route,status:response.status,code:error.code||null});if(protectedCall&&isSessionError(error))invalidateSession(token);throw error;}
+      if(!response.ok){const error=err(payload,response.status);error.method=method;error.route=route;if(response.status>=500)console.error("[LSPD MDT] API-Serverfehler",{method,route,status:response.status,code:error.code||null,requestId:error.requestId||null});if(protectedCall&&isSessionError(error))invalidateSession(token);throw error;}
       if(protectedCall&&getToken()!==token)throw sessionError();
       return payload;
     })();
@@ -109,7 +109,7 @@
     finally { if(key && inflightReads.get(key)===requestTask) inflightReads.delete(key); }
     // Any successful write invalidates the shared data cache so subsequent reads
     // reflect changes made by this user. Live/patrol data is never cached above.
-    const isRead=/^academyGet/.test(method)||/^(get|list|load|systemGet|dashboardGet|fetch)[A-Z_]/.test(method) || ["getCurrentUser","getSessionInfo","getMyPermissions"].includes(method);
+    const isRead=/^academyGet/.test(method)||["academyPassList","academyPassDetail","academyPassOptions","aiGetSources","aiGetUsage","aiAsk"].includes(method)||/^(get|list|load|systemGet|dashboardGet|fetch)[A-Z_]/.test(method) || ["getCurrentUser","getSessionInfo","getMyPermissions"].includes(method);
     if(!isRead){
       clearDataCache();
       window.dispatchEvent(new CustomEvent("fib-mdt:data-changed", {detail:{method, at:Date.now()}}));

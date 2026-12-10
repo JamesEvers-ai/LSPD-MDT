@@ -70,6 +70,8 @@
       ['Prüfung auswählen', 'Lies die Angaben zur gewünschten Prüfung und öffne sie über die verfügbare Aktion.'],
       ['Prüfungsfenster', 'Die Prüfung öffnet sich in einem eigenen Fenster. Falls es blockiert wird, erlaube das Öffnen des Fensters.'],
       ['Abschluss', 'Beantworte die Fragen und reiche die Prüfung ein. Ergebnisse findest du im eigenen Modul.']]],
+    'academy-pass': ['Dein persönlicher Ausbildungsfortschritt.', [['Ausbildung','Öffne deinen zugewiesenen Pass. Bestandene zugewiesene Prüfungen werden automatisch übernommen.'],['Praxis','Dein zugewiesener FTO bestätigt praktische Ausbildungsschritte.']]],
+    'ai-assistant': ['Wissensassistent für freigegebene Rollenspiel-Unterlagen.', [['Quellen','Wähle bis zu drei freigegebene Texte.'],['Fragen','Sende nur RP-Inhalte ohne echte personenbezogene Daten. KI-Antworten sind keine verbindlichen Dienstanweisungen.']]],
     'academy-results': ['Deine gespeicherten Academy-Ergebnisse.', [
       ['Übersicht', 'Hier findest du die abgeschlossenen Prüfungen mit Punktzahl, Status und Datum.'],
       ['Rückfragen', 'Wende dich bei Unklarheiten zu deinem Ergebnis an die zuständige Police Academy.']]],

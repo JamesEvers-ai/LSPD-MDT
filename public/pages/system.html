@@ -1548,6 +1548,14 @@
 .system-page .perm65-shell{padding:14px;display:grid;grid-template-columns:235px minmax(0,1fr);gap:16px;align-items:start}.system-page .perm65-target{background:#edf3f9;border:1px solid #d5e0ec;border-radius:9px;padding:14px;position:sticky;top:12px}.system-page .perm65-target label,.system-page .perm65-tools label,.system-page .perm65-catalog-tools label{font-size:13px;font-weight:650;color:#38536c!important;display:grid;gap:5px}.system-page .perm65-target p,.system-page .perm65-head p{font-size:13px!important;line-height:1.55;color:#526b81!important;margin:10px 0 0}.system-page .perm65-editor{min-width:0}.system-page .perm65-target select,.system-page .perm65-tools input,.system-page .perm65-tools select,.system-page .perm65-catalog-tools input,.system-page .perm65-catalog-tools select{box-sizing:border-box;width:100%;height:39px;background:#fff!important;color:#173653!important;border:1px solid #b9cddd!important;border-radius:7px;padding:8px 10px;font-size:14px!important}.system-page .perm65-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid #d5e0ec;padding:3px 0 14px}.system-page .perm65-head h2{color:#163b5e!important;font-size:21px!important;margin:3px 0}.system-page .perm65-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:#35658b!important}.system-page .perm65-tools,.system-page .perm65-catalog-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:12px 0}.system-page .perm65-tools label:first-child,.system-page .perm65-catalog-tools label:first-child{flex:1;min-width:190px}.system-page .perm65-catalog-tools{padding:10px 0 16px}.system-page .perm65-catalog-tools>span{font-size:13px;color:#526b81;padding:8px}.system-page .perm65-note{background:#fff5da;border:1px solid #e8ce8e;border-radius:7px;padding:10px 12px;color:#775513!important;font-size:13px;margin:0 0 12px}.system-page .perm65-note[hidden]{display:none!important}.system-page .perm65-groups{columns:2;column-gap:12px}.system-page .perm65-group{break-inside:avoid;margin-bottom:12px}.system-page .perm65-group{border:1px solid #d5e0ec;border-radius:8px;overflow:hidden;background:white;min-width:0}.system-page .perm65-group header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#e6eff8;color:#173c60!important;font-size:14px}.system-page .perm65-group header strong{color:#173c60!important}.system-page .perm65-group header span{font-size:12px;font-weight:650}.system-page .perm65-row{display:grid!important;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:9px;padding:11px 12px;margin:0!important;border-top:1px solid #e1e9f1;min-width:0;cursor:pointer;background:#fff}.system-page .perm65-row:hover{background:#f4f8fc}.system-page .perm65-row.is-changed{background:#fff8e6}.system-page .perm65-row input[type=checkbox]{width:17px!important;height:17px!important;accent-color:#28689d;margin:0!important;appearance:auto!important}.system-page .perm65-row strong{display:block;color:#173653!important;font-size:13px!important;overflow-wrap:anywhere}.system-page .perm65-row code,.system-page .perm65-row small{display:block;color:#526b81!important;font-size:11px!important;overflow-wrap:anywhere;line-height:1.4}.system-page .perm65-scope{font-size:11px;color:#526b81!important;text-align:right;max-width:95px}.system-page .perm65-bottom{display:flex;justify-content:flex-end;padding:16px 0 2px}.system-page .perm65-empty{padding:22px;color:#526b81}.system-page .perm65-editor button:disabled{opacity:.5;cursor:default}
 @media(max-width:1300px){.system-page .perm65-groups{columns:1}}@media(max-width:800px){.system-page .perm65-shell{grid-template-columns:1fr}.system-page .perm65-target{position:static}}
 </style>
+<style>
+#pageContainer .v80-diagnostics{background:#fff;border:1px solid #d5e0ec;border-radius:9px;padding:12px 16px;margin:0 0 14px;color:#173653;font-size:14px}
+#pageContainer .v80-diagnostics[hidden]{display:none!important}
+#pageContainer .v80-diagnostics summary{font-weight:700;cursor:pointer;color:#173653}
+#pageContainer .v80-diagnostics p{color:#526b81;margin:10px 0}
+#pageContainer .v80-diagnostics ul{margin:12px 0 0;padding-left:22px;max-height:300px;overflow:auto;line-height:1.55;overflow-wrap:anywhere}
+#pageContainer .v80-check-error{color:#9e3333;font-weight:650}#pageContainer .v80-check-ok{color:#2c6548}
+</style>
 <div class="system-page">
 
   <!-- =======================================================
@@ -1575,6 +1583,12 @@
        TABS
        ======================================================== -->
 
+  <details id="v80Diagnostics" class="v80-diagnostics" hidden>
+    <summary>Systemdiagnose · Master</summary>
+    <p>Prüft Tabellen und Spalten ohne Datensätze zu laden. Keine Änderungen an Supabase.</p>
+    <button class="system-button" type="button" id="v80DiagnosticRun">Datenbankschema prüfen</button>
+    <div id="v80DiagnosticResult" aria-live="polite"></div>
+  </details>
   <div class="system-tabs">
 
     <button
@@ -4734,6 +4748,12 @@
     }
 
 
+    if(typeof isMaster!=="undefined"&&isMaster===true&&window.LSPDPersonnelAssistant81){
+      window.FIB_MDT_MODAL.open({title:"Einstellungsassistent",subtitle:"Registrierung · "+user.name,body:'<div id="hireAssistant81"></div>',saveVisible:false,cancelText:"Schließen"});
+      window.LSPDPersonnelAssistant81.mount(document.getElementById('hireAssistant81'),{uid:String(user.id),token:getSystemSessionToken(),operation:'hire',onSaved:()=>{loadSystemUsers({force:true});}});
+      return;
+    }
+
     openSystemModal(
 
       "Account freigeben",
@@ -6975,6 +6995,24 @@ function createRankFromModal() {
   for(const kind of ['users','ranks']){const redraw=()=>kind==='users'?renderSystemUsers(state.systemUsers):renderSystemRanks(state.systemRanks);document.getElementById('perm65-'+kind+'-search')?.addEventListener('input',redraw);document.getElementById('perm65-'+kind+'-status')?.addEventListener('change',redraw);document.getElementById('perm65-'+kind+'-reload')?.addEventListener('click',()=>kind==='users'?loadSystemUsers({force:true}):loadSystemRanks());}
   document.getElementById("perm65CatalogSearch")?.addEventListener("input",perm65CatalogRender);
   document.getElementById("perm65CatalogUsage")?.addEventListener("change",perm65CatalogRender);
+  const diagnosticPanel=document.getElementById("v80Diagnostics");
+  if(diagnosticPanel&&canManageSystemMaster()){
+    diagnosticPanel.hidden=false;
+    const button=document.getElementById("v80DiagnosticRun"), output=document.getElementById("v80DiagnosticResult");
+    button.addEventListener("click",async()=>{
+      if(button.disabled)return;
+      button.disabled=true;output.textContent="Datenbankschema wird geprüft …";
+      try{
+        const report=await window.runServer("getApiDiagnostics",getSystemSessionToken());
+        if(!diagnosticPanel.isConnected)return;
+        output.replaceChildren();
+        const summary=document.createElement("p");summary.textContent=`${report.checks.length-report.failed.length} von ${report.checks.length} Prüfungen erfolgreich · Google-Sheets-Verbindung konfiguriert: ${report.googleSheets.configured?"Ja":"Nein"}`;output.append(summary);
+        const list=document.createElement("ul");
+        for(const row of report.checks){const li=document.createElement("li");li.textContent=`${row.ok?"OK":"Fehler"} · ${row.table} · ${row.ms} ms${row.error?" · "+row.error:""}`;li.className=row.ok?"v80-check-ok":"v80-check-error";list.append(li);}output.append(list);
+      }catch(error){output.textContent=`Diagnose fehlgeschlagen: ${error.message||error}${error.requestId?" · Referenz: "+error.requestId:""}`;}
+      finally{button.disabled=false;}
+    });
+  }
   ensureSessionState();
   updateSystemCreateUserButton();
 

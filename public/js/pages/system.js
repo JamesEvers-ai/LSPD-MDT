@@ -2737,6 +2737,12 @@
     }
 
 
+    if(typeof isMaster!=="undefined"&&isMaster===true&&window.LSPDPersonnelAssistant81){
+      window.FIB_MDT_MODAL.open({title:"Einstellungsassistent",subtitle:"Registrierung · "+user.name,body:'<div id="hireAssistant81"></div>',saveVisible:false,cancelText:"Schließen"});
+      window.LSPDPersonnelAssistant81.mount(document.getElementById('hireAssistant81'),{uid:String(user.id),token:getSystemSessionToken(),operation:'hire',onSaved:()=>{loadSystemUsers({force:true});}});
+      return;
+    }
+
     openSystemModal(
 
       "Account freigeben",
@@ -4978,6 +4984,24 @@ function createRankFromModal() {
   for(const kind of ['users','ranks']){const redraw=()=>kind==='users'?renderSystemUsers(state.systemUsers):renderSystemRanks(state.systemRanks);document.getElementById('perm65-'+kind+'-search')?.addEventListener('input',redraw);document.getElementById('perm65-'+kind+'-status')?.addEventListener('change',redraw);document.getElementById('perm65-'+kind+'-reload')?.addEventListener('click',()=>kind==='users'?loadSystemUsers({force:true}):loadSystemRanks());}
   document.getElementById("perm65CatalogSearch")?.addEventListener("input",perm65CatalogRender);
   document.getElementById("perm65CatalogUsage")?.addEventListener("change",perm65CatalogRender);
+  const diagnosticPanel=document.getElementById("v80Diagnostics");
+  if(diagnosticPanel&&canManageSystemMaster()){
+    diagnosticPanel.hidden=false;
+    const button=document.getElementById("v80DiagnosticRun"), output=document.getElementById("v80DiagnosticResult");
+    button.addEventListener("click",async()=>{
+      if(button.disabled)return;
+      button.disabled=true;output.textContent="Datenbankschema wird geprüft …";
+      try{
+        const report=await window.runServer("getApiDiagnostics",getSystemSessionToken());
+        if(!diagnosticPanel.isConnected)return;
+        output.replaceChildren();
+        const summary=document.createElement("p");summary.textContent=`${report.checks.length-report.failed.length} von ${report.checks.length} Prüfungen erfolgreich · Google-Sheets-Verbindung konfiguriert: ${report.googleSheets.configured?"Ja":"Nein"}`;output.append(summary);
+        const list=document.createElement("ul");
+        for(const row of report.checks){const li=document.createElement("li");li.textContent=`${row.ok?"OK":"Fehler"} · ${row.table} · ${row.ms} ms${row.error?" · "+row.error:""}`;li.className=row.ok?"v80-check-ok":"v80-check-error";list.append(li);}output.append(list);
+      }catch(error){output.textContent=`Diagnose fehlgeschlagen: ${error.message||error}${error.requestId?" · Referenz: "+error.requestId:""}`;}
+      finally{button.disabled=false;}
+    });
+  }
   ensureSessionState();
   updateSystemCreateUserButton();
 

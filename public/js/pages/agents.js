@@ -1549,6 +1549,7 @@
        MODAL RENDER
     ====================================================== */
 
+    function canViewAcademyPass82(){return canManageBadges74()||(typeof hasPermission==='function'&&hasPermission('academy.view')&&String(state.selectedAgent?.id||'')===String(typeof currentUser!=='undefined'?currentUser?.id||'':''));}
     function canManageBadges74(){return typeof isMaster!=="undefined" && isMaster===true;}
 
     async function loadBadgePanel74(panel, uid){
@@ -1721,6 +1722,25 @@
             const el=body.querySelector('#agentDuty64'),uid=String(agent.id||agent.userId||'');
             window.runServer('getDutyHistory',sessionStorage.getItem('fib_mdt_session')||'',{userId:uid}).then(d=>{if(!el.isConnected)return;const hours=s=>{const m=Math.floor(Math.max(0,Number(s)||0)/60);return Math.floor(m/60)+' h '+m%60+' min';};el.innerHTML='<p><strong>Diese Woche:</strong> '+hours(d.totals.weekSeconds)+' · <strong>Dieser Monat:</strong> '+hours(d.totals.monthSeconds)+'</p><p>Letzte '+d.items.length+' Dienste</p>'+d.items.map(r=>'<p>'+escapeHtml(new Date(r.started_at).toLocaleString('de-AT'))+' – '+(r.ended_at?escapeHtml(new Date(r.ended_at).toLocaleString('de-AT')):'Im Dienst')+(r.estimated_start?' (ab Migration)':'')+'</p>').join('');}).catch(e=>{if(el.isConnected)el.textContent=e.message||'Dienstzeiten nicht verfügbar.';});
         }
+        else if (state.modalTab === "academy82" && canViewAcademyPass82()) {
+            body.innerHTML=renderTabs("academy82")+'<div class="agents-form"><div class="agents-section"><div class="agents-section-title">Ausbildungspass</div><div id="agentAcademy82">Ausbildungspässe werden geladen …</div></div></div>';
+            const el=body.querySelector('#agentAcademy82'),uid=String(agent.id||agent.userId||'');
+            window.runServer('academyPassList',getAgentsSessionToken(),{mode:canManageBadges74()?'manage':'learn',userId:uid}).then(d=>{
+                if(!el.isConnected)return;const items=(d.items||[]).filter(p=>String(p.user_id)===uid);
+                el.innerHTML=items.length?items.map(p=>'<p><strong>'+escapeHtml(p.title)+'</strong> · '+p.completed+' / '+p.total+' abgeschlossen · FTO: '+escapeHtml(p.fto_name||'Nicht zugewiesen')+'</p>').join(''):'<p>Kein Ausbildungspass vorhanden.</p>';
+                const link=document.createElement('button');link.type='button';link.className='agents-button';link.textContent='Zur Ausbildungsverwaltung';link.onclick=()=>{window.FIB_MDT_MODAL?.close?.();document.querySelector('.nav-item[data-page="academy-pass"]')?.click();};el.append(link);
+            }).catch(e=>{if(el.isConnected)el.textContent=e.message||'Ausbildungspass nicht verfügbar.';});
+        }
+        else if (state.modalTab === "assistant81" && canManageBadges74()) {
+            body.innerHTML=renderTabs("assistant81")+'<div class="agents-form" id="personnelAssistant81"></div>';
+            const panel=body.querySelector('#personnelAssistant81');
+            window.LSPDPersonnelAssistant81?.mount(panel,{uid:String(agent.id||agent.userId),token:getAgentsSessionToken(),onTerminate:canTerminateSelectedAgent()?()=>{state.modalTab="termination";renderPersonnelModal(true);}:null,onSaved:r=>{
+                Object.assign(state.selectedAgent,{rank:r.rank,rankName:r.rank,rankId:r.rankId,rankLevel:r.rankLevel,serviceNumber:r.number,callSign:r.callSign,department:r.department,unit:r.unit,divisionAssignment:r.primaryDivision,primaryDivision:r.rootDivision||""});
+                state.listDirty=true;state.historyLoaded=false;
+                const overview=body.querySelector('.agents-file-overview');if(overview){const fields=overview.querySelectorAll('div');if(fields[0])fields[0].lastElementChild.textContent=r.rank;if(fields[1])fields[1].lastElementChild.textContent=r.number||'—';if(fields[2])fields[2].lastElementChild.textContent=r.callSign;if(fields[3])fields[3].lastElementChild.textContent=r.department;}
+                const subtitle=$("fibGlobalModalSubtitle");if(subtitle)subtitle.textContent='Personalakte · '+r.rank;
+            }});
+        }
         else if (state.modalTab === "badge74" && canManageBadges74()) {
             body.innerHTML=renderTabs("badge74")+'<div class="agents-form" id="badgePanel74">Dienstnummern werden geladen …</div>';
             loadBadgePanel74(body.querySelector("#badgePanel74"),String(agent.id||agent.userId||""));
@@ -1840,6 +1860,8 @@
 
                 <button type="button" class="agents-personnel-tab ${activeTab === "history" ? "active" : ""}" data-personnel-tab="history">Historie</button>
 
+                ${canViewAcademyPass82()?`<button type="button" class="agents-personnel-tab ${activeTab === "academy82" ? "active" : ""}" data-personnel-tab="academy82">Ausbildungspass</button>`:""}
+                ${canManageBadges74() && state.selectedAgent?.active!==false && String(state.selectedAgent?.id||'')!==String(typeof currentUser!=="undefined"?currentUser?.id||'':'')?`<button type="button" class="agents-personnel-tab ${activeTab === "assistant81" ? "active" : ""}" data-personnel-tab="assistant81">Personalassistent</button>`:""}
                 ${canManageBadges74()?`<button type="button" class="agents-personnel-tab ${activeTab === "badge74" ? "active" : ""}" data-personnel-tab="badge74">Dienstnummern</button>`:""}
                 ${canViewSelectedDuty64() ? `<button type="button" class="agents-personnel-tab ${activeTab === "duty64" ? "active" : ""}" data-personnel-tab="duty64">Dienstzeiten</button>` : ""}
                 ${canTerminateSelectedAgent() ? `<button type="button" class="agents-personnel-tab ${activeTab === "termination" ? "active" : ""}" data-personnel-tab="termination">Kündigung / Austritt</button>` : ""}
@@ -3645,6 +3667,7 @@
                 <div><label class="agents-form-label">Ausgestellt durch – Name / Dienstgrad *</label><input id="terminationIssuerNameRank" class="agents-form-input" value="${escapeHtml(currentName ? `${currentName}${currentRank ? ` / ${currentRank}` : ""}` : "")}" placeholder="Name / Dienstgrad"></div>
                 <div><label class="agents-form-label">Signatur der kündigenden Person *</label><div class="agents-signature-wrap"><canvas id="terminationSignatureCanvas" class="agents-signature-canvas" width="640" height="160"></canvas><button type="button" class="agents-signature-clear" id="terminationSignatureClear">Signatur löschen</button></div></div>
               </div>
+              ${canManageBadges74()?`<div class="pa81-note"><strong>Austrittsassistent</strong><p>Vor Abschluss muss der Mitarbeiter außer Dienst sein. Die Deaktivierung erfolgt sofort, nicht zu einem zukünftigen Datum. Das Dokument, die Accountdeaktivierung und die Beendigung der Sitzungen werden gemeinsam gespeichert. Die Dienstnummer bleibt reserviert.</p><label class="pa81-confirm"><input id="terminationConfirm81" type="checkbox"> Ich bestätige die sofortige Deaktivierung und habe die Rückgabe der Dienstmittel dokumentiert.</label></div>`:""}
               <div class="agents-termination-actions"><button type="button" class="agents-system-button agents-system-button-primary" id="terminationSubmitButton">Kündigung dokumentieren &amp; Person deaktivieren</button></div>
               <div class="agents-termination-hint">Nach der Erstellung ist das Dokument über den erzeugten externen Link dauerhaft einsehbar.</div>
             </div>
@@ -3675,6 +3698,7 @@
             const requiredIds=["terminationIssuingOffice","terminationProcessedBy","terminationDecidingOffice","terminationReason","terminationApproval","terminationEquipmentReturn","terminationUpdatedAt","terminationIssuerNameRank","terminationDepartmentUnit"];
             const data={documentNumber:$("terminationDocumentNumber")?.value,issueDate:$("terminationIssueDate")?.value,issuingOffice:$("terminationIssuingOffice")?.value,processedBy:$("terminationProcessedBy")?.value,recipient:$("terminationRecipient")?.value,previousRank:$("terminationPreviousRank")?.value,departmentUnit:$("terminationDepartmentUnit")?.value,terminationType:$("terminationType")?.value,effectiveDate:$("terminationEffectiveDate")?.value,decidingOffice:$("terminationDecidingOffice")?.value,reason:$("terminationReason")?.value,approval:$("terminationApproval")?.value,equipmentReturn:$("terminationEquipmentReturn")?.value,updatedAt:$("terminationUpdatedAt")?.value,issuerNameRank:$("terminationIssuerNameRank")?.value,issuerSignature:issuer.data()};
             if(requiredIds.some(id=>!String($(id)?.value||"").trim())){showAgentError("Bitte fülle alle Pflichtfelder des Kündigungsschreibens aus.");return;}
+            if(canManageBadges74()){data.assistant81=true;if(!$("terminationConfirm81")?.checked){showAgentError("Bitte bestätige die sofortige Deaktivierung.");return;}}
             if(!data.issuerSignature){showAgentError("Bitte setze die Signatur der verantwortlichen Person.");return;}
             const button=$("terminationSubmitButton"); if(button)button.disabled=true;
             const targetId=String(state.selectedAgent.id),saveEpoch=fileEpoch;
@@ -3709,7 +3733,7 @@
     function renderHistoryTab() {
         const entries = Array.isArray(state.history) ? state.history : [];
         const terminations = Array.isArray(state.terminations) ? state.terminations : [];
-        const actionLabels = { profile_updated: "Stammdaten geändert", rank_changed: "Dienstgrad geändert", training_created: "Schulung hinzugefügt", training_deleted: "Schulung gelöscht", note_created: "Vermerk hinzugefügt", note_deleted: "Vermerk gelöscht", sanction_issued: "Interne Sanktion festgesetzt", termination_created: "Kündigung / Austritt dokumentiert" };
+        const actionLabels = { hire_completed:"Einstellung abgeschlossen",promotion_completed:"Beförderung",transfer_completed:"Versetzung",profile_updated: "Stammdaten geändert", rank_changed: "Dienstgrad geändert", training_created: "Schulung hinzugefügt", training_deleted: "Schulung gelöscht", note_created: "Vermerk hinzugefügt", note_deleted: "Vermerk gelöscht", sanction_issued: "Interne Sanktion festgesetzt", termination_created: "Kündigung / Austritt dokumentiert" };
         const terminationCards = terminations.length ? `<div class="agents-section"><div class="agents-section-title">Kündigungsschreiben / Austritte</div><div class="agents-termination-history-list">${terminations.map(t=>{const p=t.payload||{};const url=t.publicToken?`/?terminationShare=${encodeURIComponent(t.publicToken)}`:"";return `<div class="agents-section-card agents-termination-link-card"><div><div class="agents-entry-title">${escapeHtml(p.documentNumber||t.documentNumber||"Kündigungsschreiben")}</div><div class="agents-entry-meta"><span>${escapeHtml(p.terminationType||"Kündigung / Austritt")}</span><span>${escapeHtml(p.effectiveDate||"")}</span><span>${escapeHtml(t.createdByName||"System")}</span></div><div class="agents-history-detail">${escapeHtml(p.reason||"Keine Begründung hinterlegt.")}</div></div>${url?`<a class="agents-system-button agents-system-button-primary agents-termination-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">Dokument öffnen</a>`:`<span class="agents-terminated-legacy">Dokument vorhanden · kein öffentlicher Link im Datensatz</span>`}</div>`}).join("")}</div></div>` : `<div class="agents-section"><div class="agents-section-title">Kündigungsschreiben / Austritte</div><div class="agents-empty-list">Für diese Personalakte wurden noch keine Kündigungsschreiben gespeichert.</div></div>`;
         return `${renderTabs("history")}<div class="agents-form">${terminationCards}<div class="agents-section"><div class="agents-section-title">Änderungshistorie</div><div class="agents-history-list">${state.historyError ? `<div class="agents-empty-list">${escapeHtml(state.historyError)}</div>` : !state.historyLoaded ? `<div class="agents-personnel-loading-strip">Historie wird geladen …</div>` : !entries.length ? `<div class="agents-empty-list">Für diese Personalakte sind noch keine Änderungen protokolliert.</div>` : entries.map(row => { const date = row.created_at || row.createdAt; return `<article class="agents-history-item"><div class="agents-history-dot"></div><div class="agents-history-main"><div class="agents-history-title">${escapeHtml(actionLabels[row.action] || row.action || "Änderung")}</div><div class="agents-history-meta">${date ? escapeHtml(new Date(date).toLocaleString("de-DE")) : "Datum unbekannt"} · ${escapeHtml(row.actor_name || row.actorName || "System")}</div>${row.detail ? `<div class="agents-history-detail">${escapeHtml(row.detail)}</div>` : ""}</div></article>`; }).join("")}</div></div></div>`;
     }
