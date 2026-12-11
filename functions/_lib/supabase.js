@@ -37,9 +37,9 @@ export async function dbCount(env, table, filters = {}) {
   const response=await fetch(`${url}/rest/v1/${encodeURIComponent(table)}?${query}`,{
     method:"HEAD",headers:{apikey:key,Authorization:`Bearer ${key}`,Prefer:"count=exact",Accept:"application/json"}
   });
-  if(!response.ok)throw new Error(`Anzahl nicht verfügbar (HTTP ${response.status})`);
+  if(!response.ok)throw Object.assign(new Error(`Anzahl nicht verfügbar (HTTP ${response.status})`),{status:response.status});
   const match=String(response.headers.get("content-range")||"").match(/\/(\d+)$/);
-  if(!match)throw new Error("Datenbank lieferte keine genaue Anzahl.");
+  if(!match)throw Object.assign(new Error("Datenbank lieferte keine genaue Anzahl."),{code:"COUNT_HEADER_MISSING"});
   return Number(match[1]);
 }
 export async function rpc(env, fn, body = {}) {
@@ -51,7 +51,7 @@ export async function rpc(env, fn, body = {}) {
   });
   const raw = await response.text(); let parsed = null;
   try { parsed = raw ? JSON.parse(raw) : null; } catch { parsed = raw; }
-  if (!response.ok) { const error = new Error(parsed?.message || parsed?.details || parsed?.hint || `Supabase RPC-Fehler HTTP ${response.status}`); error.status=response.status; throw error; }
+  if (!response.ok) { const error = new Error(parsed?.message || parsed?.details || parsed?.hint || `Supabase RPC-Fehler HTTP ${response.status}`); error.status=response.status; error.code=parsed?.code; throw error; }
   return parsed;
 }
 export function json(data, status = 200, extraHeaders = {}) {

@@ -1,3 +1,4 @@
+import {documentDispatch,audienceContext,visibleDocuments,documentAcknowledgements,normalizeDistribution,filterDocumentNotices,distributionColumns} from "../_lib/document-distribution.js";
 import {commandDispatch} from "../_lib/command-center.js";
 import {aiDispatch} from "../_lib/ai-assistant.js";
 import {academyPassDispatch} from "../_lib/academy-pass.js";
@@ -560,13 +561,17 @@ async function moduleDispatch(method,args,env,token){
  if(moduleKey==="vacations")throw recordError("Bitte die Urlaubsantragsfunktionen verwenden.",403);
  const auth=await authz(env,token,moduleKey==="calendar"&&action==="list"?undefined:cfg.view);
  const briefing=moduleKey==="dispatchbriefing";
- const itemColumns="id,title,description,status,"+(briefing?"":"event_date,")+"metadata,created_by,created_by_name,created_at,updated_at";
+ const itemColumns="id,title,description,status,"+(briefing?"":"event_date,")+"metadata,created_by,created_by_name,created_at,updated_at"+(moduleKey==="announcements"?","+distributionColumns:"");
  if(moduleKey==="gangs"&&!auth.master&&!auth.departmentPermissions.includes(cfg.view))throw recordError("Keine Abteilungsfreigabe für Gang-Beweise.",403);
  if(action==="list"){
-  const query={select:moduleKey==="logs"?"id,action,module_name,item_id,detail,actor_id,actor_name,created_at":itemColumns,order:briefing?"updated_at.desc,id.desc":"created_at.desc",limit:moduleKey==="logs"?"300":briefing?"1":"200"};
+  const query={select:moduleKey==="logs"?"id,action,module_name,item_id,detail,actor_id,actor_name,created_at":itemColumns,order:briefing?"updated_at.desc,id.desc":"created_at.desc,id.desc",limit:moduleKey==="logs"?"300":briefing?"1":"200"};
   if(moduleKey==="announcements"&&!effectivePermission(auth,cfg.manage)) query.status="eq.active";
   if(moduleKey==="logs")query.module_name="not.in.(classification,classifications,fib_classification)";
   if(moduleKey==="logs"&&!auth.master&&!auth.permissions.includes("*"))await authz(env,token,"logs.view");
+  if(moduleKey==="announcements"){
+   const ctx=audienceContext(env,auth);const rows=await visibleDocuments(env,"announcement",query,ctx,{limit:200,manage:effectivePermission(auth,cfg.manage)});
+   return (await documentAcknowledgements(env,"announcement",rows,ctx)).map(normalizeModuleRow);
+  }
   const rows=moduleKey==="calendar"&&!effectivePermission(auth,cfg.view)?[]:await db(env,cfg.table,{query});
   if(moduleKey!=="calendar")return (rows||[]).map(normalizeModuleRow);
   // Public to every authenticated MDT user: name and approved date range only.
@@ -583,6 +588,7 @@ async function moduleDispatch(method,args,env,token){
  if(action==="create"){
   const d=args[2]||{}; const title=text(d.title); if(!title)throw new Error("Ein Titel ist erforderlich.");
   const row={id:id(moduleKey.slice(0,3).toUpperCase()),title,description:text(d.description),status:text(d.status)||"active",event_date:d.eventDate||d.event_date||null,metadata:d.metadata&&typeof d.metadata==="object"?d.metadata:{},created_by:auth.user.id,created_by_name:auth.user.name,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
+  if(moduleKey==="announcements"&&d.distribution!==undefined)row.distribution=await normalizeDistribution(env,d.distribution);
   if(briefing){
    delete row.event_date;
    if(row.description.length>20000)throw recordError("Leitstelleninformationen dürfen maximal 20.000 Zeichen enthalten.",400);
@@ -596,6 +602,7 @@ async function moduleDispatch(method,args,env,token){
  for(const k of ["title","description","status"])if(d[k]!==undefined)patch[k]=text(d[k]);
  if(!briefing&&(d.eventDate!==undefined||d.event_date!==undefined))patch.event_date=d.eventDate||d.event_date||null;
  if(d.metadata!==undefined)patch.metadata=d.metadata&&typeof d.metadata==="object"?d.metadata:{};
+ if(moduleKey==="announcements"&&d.distribution!==undefined)patch.distribution=await normalizeDistribution(env,d.distribution);
  if(briefing){
   if((patch.description||"").length>20000)throw recordError("Leitstelleninformationen dürfen maximal 20.000 Zeichen enthalten.",400);
   patch.metadata={entry_type:"dispatch_briefing",application:"lspd",updated_by_name:auth.user.name};
@@ -740,10 +747,11 @@ async function dashboardStatistics(env,au,token,force=false){
  const access={warrants:effectivePermission(au,"warrants.view"),wanted:effectivePermission(au,"wanted.view"),records:types.length>0,users:effectivePermission(au,"officers.view"),patrols:effectivePermission(au,"patrols.view"),announcements:effectivePermission(au,"announcements.view")};
  // The cache scope includes effective permissions and the user (the Sheets bridge is user-authenticated).
  const key=JSON.stringify([env.SUPABASE_URL,au.user.id,access,types]);const cached=dashboardStatsCache.get(key);
- if(!force&&cached&&Date.now()-cached.at<30000)return cached.value;
  for(const [k,v] of dashboardStatsCache)if(Date.now()-v.at>=30000)dashboardStatsCache.delete(k);
  const epoch=dashboardStatsEpoch;
  const safe=async(enabled,fn)=>{if(!enabled)return null;try{return await fn();}catch(e){console.warn("Dashboard-Teilabfrage fehlgeschlagen",e?.message);return null;}};
+ const readAnnouncements=()=>safe(access.announcements,async()=>{const ctx=audienceContext(env,au);const rows=await visibleDocuments(env,"announcement",{select:"id,title,description,event_date,created_at,metadata,status,"+distributionColumns,status:"eq.active",order:"created_at.desc,id.desc"},ctx,{limit:4});return (await documentAcknowledgements(env,"announcement",rows,ctx)).map(r=>({id:r.id,title:r.title,description:String(r.description||""),eventDate:r.event_date||r.created_at,important:r.metadata?.priority==="important",acknowledgement:r.acknowledgement}));});
+ if(!force&&cached&&Date.now()-cached.at<30000)return {...cached.value,announcements:await readAnnouncements()};
  const shared=(key,fn)=>dashboardQuery(env,key,fn,force);
  const value=await (async()=>{
   const [openWarrants,activeWanted,openRecords,activeUsers,activePatrols,announcements,profileDepartment]=await Promise.all([
@@ -752,28 +760,29 @@ async function dashboardStatistics(env,au,token,force=false){
    safe(access.records,()=>shared(["records",types],()=>dbCount(env,"fib_records",{type:`in.(${types.join(",")})`,status:"in.(open,in_progress)"}))),
    safe(access.users,()=>shared("users",()=>dbCount(env,"users",{active:"eq.true",approved:"eq.true"}))),
    safe(access.patrols,()=>shared("patrols",()=>dbCount(env,"patrols"))),
-   safe(access.announcements,()=>shared("announcements",async()=>{const rows=await db(env,"fib_announcements",{query:{select:"id,title,description,event_date,created_at,metadata",status:"eq.active",order:"created_at.desc",limit:"4"}});return (rows||[]).map(r=>({id:r.id,title:r.title,description:String(r.description||""),eventDate:r.event_date||r.created_at,important:r.metadata?.priority==="important"}));})),
+   readAnnouncements(),
    au.master?safe(true,async()=>text((await db(env,"personnel",{query:{select:"department",user_id:`eq.${au.user.id}`,limit:"1"}}))?.[0]?.department)||"Nicht zugeordnet"):Promise.resolve(au.department||"Nicht zugeordnet")
   ]);
   return {access,openWarrants,activeWanted,openRecords,activeUsers,activePatrols,announcements,profileDepartment,updatedAt:new Date().toISOString()};
  })();
  if(dashboardStatsCache.size>=100)dashboardStatsCache.delete(dashboardStatsCache.keys().next().value);
- if(epoch===dashboardStatsEpoch)dashboardStatsCache.set(key,{at:Date.now(),value});
+ if(epoch===dashboardStatsEpoch)dashboardStatsCache.set(key,{at:Date.now(),value:{...value,announcements:null}});
  return value;
 }
 // Notifications: visibility is computed on the server, including department permissions.
 async function notificationFeed(env,au){
- const categories=Object.entries({vacations:"vacations.view",bonuses:"bonuses.view",training:"officers.view",announcements:"announcements.view",applications:"applications.view",academy:"academy.view"}).filter(([,perm])=>effectivePermission(au,perm)).map(([key])=>key);
+ const categories=Object.entries({vacations:"vacations.view",bonuses:"bonuses.view",training:"officers.view",announcements:"announcements.view",regulations:"regulations.view",applications:"applications.view",academy:"academy.view"}).filter(([,perm])=>effectivePermission(au,perm)).map(([key])=>key);
  if(au.master)categories.push("registration");
  categories.push("personnel");
- const uid=String(au.user.id), select="id,recipient_id,category,title,message,page,created_at", order="created_at.desc,id.desc";
- const sharedCategories=categories.filter(c=>c==="announcements"||c==="registration");
+ const uid=String(au.user.id), select="id,recipient_id,category,title,message,page,created_at,available_at,document_type,document_id,document_revision", order="available_at.desc,id.desc";
+ const sharedCategories=categories.filter(c=>c==="announcements"||c==="registration"||c==="regulations");
  const privateCategories=categories.filter(c=>!sharedCategories.includes(c));
  const [own,shared]=await Promise.all([
   privateCategories.length?db(env,"fib_notifications",{query:{select,recipient_id:`eq.${uid}`,category:`in.(${privateCategories.join(",")})`,order,limit:"100"}}):[],
-  sharedCategories.length?db(env,"fib_notifications",{query:{select,recipient_id:"is.null",category:sharedCategories.length===1?`eq.${sharedCategories[0]}`:`in.(${sharedCategories.join(",")})`,order,limit:"100"}}):[]
+  sharedCategories.length?db(env,"fib_notifications",{query:{select,available_at:"lte."+new Date().toISOString(),recipient_id:"is.null",category:sharedCategories.length===1?`eq.${sharedCategories[0]}`:`in.(${sharedCategories.join(",")})`,order,limit:"100"}}):[]
  ]);
- return [...(own||[]),...(shared||[])].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||String(b.id).localeCompare(String(a.id))).slice(0,100);
+ const combined=[...(own||[]),...(shared||[])].filter(r=>!r.document_type||!r.available_at||Date.parse(r.available_at)<=Date.now());
+ return (await filterDocumentNotices(env,combined,au)).sort((a,b)=>String(b.document_type?b.available_at:b.created_at).localeCompare(String(a.document_type?a.available_at:a.created_at))||String(b.id).localeCompare(String(a.id))).slice(0,100);
 }
 async function notificationDispatch(method,args,env,token){
  if(!["getNotifications","markNotificationsRead"].includes(method))return undefined;
@@ -786,7 +795,7 @@ async function notificationDispatch(method,args,env,token){
  }
  const receipts=rows.length?await db(env,"fib_notification_reads",{query:{select:"notification_id",user_id:`eq.${uid}`,notification_id:`in.(${rows.map(r=>r.id).join(",")})`}}):[];
  const seen=new Set((receipts||[]).map(r=>String(r.notification_id)));
- const items=rows.map(({recipient_id,...r})=>({...r,read:seen.has(String(r.id))}));
+ const items=rows.map(({recipient_id,document_type,document_id,document_revision,available_at,...r})=>({...r,created_at:document_type?available_at:r.created_at,read:seen.has(String(r.id))}));
  return {items,unread:items.filter(r=>!r.read).length};
 }
 const BOLO_COLUMNS="id,type,name,alias,person_id,plate,vehicle_model,vehicle_color,reason,danger_level,last_seen,wanted_since,captured_at,description,notes,status,created_by_id,created_by,created_at,updated_by,updated_at,armed,expires_on,image_url".split(",");
@@ -809,6 +818,7 @@ async function dispatchCore(method,args,env,token){
  const ai=await aiDispatch(method,args,env,token);if(ai!==undefined)return ai;
  const pass=await academyPassDispatch(method,args,env,token);if(pass!==undefined)return pass;
  const assistant=await personnelAssistantDispatch(method,args,env,token);if(assistant!==undefined)return assistant;
+ const documentResult=await documentDispatch(method,args,env,token);if(documentResult!==undefined)return documentResult;
  const regulation=await regulationDispatch(method,args,env,token,authz);if(regulation!==undefined)return regulation;
  const notice=await notificationDispatch(method,args,env,token);if(notice!==undefined)return notice;
  const workflow=await workflowDispatch(method,args,env,token,authz);if(workflow!==undefined)return workflow;
@@ -1444,7 +1454,7 @@ function auditAction(method){
 async function dispatch(method,args,env,token){
  const result = await dispatchCore(method,args,env,token);
  if(/^(createRecord|updateRecord|archiveRecord|deleteRecord|createWanted|updateWanted|deleteWanted|startDuty|leavePatrol|joinPatrol|createPatrol|deletePatrol|system(?:Create|Update|Set|Approve|Deactivate).*|savePersonnelDepartment|applyPersonnelAssistant|createPersonnelTermination|refreshWarrantsCache)$/.test(method)||(/ModuleItem$/.test(method)&&method!=="getModuleItems"&&args[1]==="announcements")){dashboardStatsEpoch++;dashboardStatsCache.clear();dashboardQueryCache.clear();}
- if(!["aiAsk","aiGetSources","aiGetUsage","academyPassList","academyPassDetail","academyPassOptions"].includes(method) && method!=="markNotificationsRead" && method!=="setEquipmentSpecialAccess" && !READ_ONLY_METHODS.has(method) && !/^academyGet/.test(method) && !/^(get|list|search|check|has|validate|preview|load)/i.test(method)){
+ if(!["aiAsk","aiGetSources","aiGetUsage","academyPassList","academyPassDetail","academyPassOptions"].includes(method) && method!=="markNotificationsRead" && method!=="acknowledgeDocument" && method!=="setEquipmentSpecialAccess" && !READ_ONLY_METHODS.has(method) && !/^academyGet/.test(method) && !/^(get|list|search|check|has|validate|preview|load)/i.test(method)){
   try{
    const actor = await authz(env,token);
    const moduleName = auditModule(method,args);
@@ -1456,7 +1466,7 @@ async function dispatch(method,args,env,token){
    ].find(value => value !== undefined && value !== null && value !== "") || null;
    const detailParts = [method];
    const label = result?.title || args?.[0]?.title || args?.[2]?.title || args?.[0]?.name || args?.[1]?.name;
-   if(label&&method!=="saveWorkspaceDevelopment") detailParts.push(String(label).slice(0,180));
+   if(label&&method!=="saveWorkspaceDevelopment"&&method!=="saveRegulation"&&!(method.endsWith("ModuleItem")&&args[1]==="announcements")) detailParts.push(String(label).slice(0,180));
    await writeAudit(env,actor,action,moduleName,itemId,detailParts.join(" · "));
   }catch(error){
    console.warn("Central audit logging skipped:",error?.message||error);
