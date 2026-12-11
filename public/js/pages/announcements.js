@@ -3,6 +3,7 @@
   var root = document.getElementById("lspdAnnouncementsPage");
   if (!root || root.dataset.ready === "1") return;
   root.dataset.ready = "1";
+  var policy=window.LSPDDocumentPolicy;
   var rows = [], canManage = false, editing = null, loading=false, saving=false;
   var $ = function (id) { return root.querySelector('#'+id); };
   var token = function () { return sessionStorage.getItem("fib_mdt_session") || sessionStorage.getItem("lspd_mdt_session") || ""; };
@@ -26,11 +27,11 @@
     $("annCount").textContent=visible.length+(visible.length===1?" Mitteilung":" Mitteilungen");
     $("annList").innerHTML = visible.length ? visible.map(function (r) {
       var important = r.metadata && r.metadata.priority === "important";
-      var status = ({active:"Veröffentlicht",draft:"Entwurf",archived:"Archiviert"})[r.status] || r.status || "—";
+      var status = policy?.status(r)||({active:"Veröffentlicht",draft:"Entwurf",archived:"Archiviert"})[r.status] || r.status || "—";
       return '<article class="lspd-announcement-card ' + (important ? "is-important" : "") + '" data-ann-id="' + esc(r.id) + '">' +
         '<div class="lspd-announcement-top"><div><h3 class="lspd-announcement-title">' + esc(r.title || "Ohne Titel") + '</h3><div class="lspd-announcement-meta"><span>' + esc(date(r.eventDate || r.created_at)) + '</span><span class="lspd-announcement-tag">' + esc(status) + '</span>' + (important ? '<span class="lspd-announcement-tag important">Wichtige Mitteilung</span>' : '') + '<span>Veröffentlicht von ' + esc(r.created_by_name || "Unbekannt") + '</span></div></div>' +
         (canManage ? '<div class="lspd-announcement-actions"><button class="lspd-btn subtle" data-ann-edit="' + esc(r.id) + '">Bearbeiten</button><button class="lspd-btn danger" data-ann-delete="' + esc(r.id) + '">Löschen</button></div>' : '') + '</div>' +
-        '<div class="lspd-announcement-body mdt-rich-content">' + renderRich(r.description || "") + '</div>' +
+        '<div class="lspd-announcement-body mdt-rich-content">' + renderRich(r.description || "") + '</div>' + (policy?.actions(r,canManage)||'') +
         '<div class="lspd-confirm" data-ann-confirm="' + esc(r.id) + '"><span>Bekanntmachung wirklich löschen?</span><button class="lspd-btn danger" data-ann-confirm-yes="' + esc(r.id) + '">Ja, löschen</button><button class="lspd-btn" data-ann-confirm-no="' + esc(r.id) + '">Abbrechen</button></div></article>';
     }).join("") : '<div class="lspd-announcement-empty">Es sind noch keine Bekanntmachungen vorhanden.</div>';
   }
@@ -64,12 +65,14 @@
     $("annStatus").value = row ? row.status || "active" : "active";
     $("annPriority").value = row && row.metadata && row.metadata.priority === "important" ? "important" : "normal";
     $("annDate").value = row ? localDate(row.eventDate) : "";
+    policy?.mount($("annPolicy"),"announcement",row||{});
     preview();
     $("annTitle").focus();
   }
   function close() {
     $("annEditor").classList.remove("is-open");
     editing = null;
+    $("annPolicy").replaceChildren();$("annPolicy").dataset.policyReady="false";
     $("annTitle").value = ""; $("annDescription").value = ""; $("annDate").value = "";
     $("annStatus").value = "active"; $("annPriority").value = "normal";
     preview();
@@ -91,6 +94,7 @@
     };
     saving=true;$("annSave").disabled = true;
     try {
+      if(!policy)throw Error("Freigabeverwaltung nicht verfügbar. Bitte MDT neu laden.");data.distribution=policy.read($("annPolicy"));
       if (editing) await call("updateModuleItem","announcements",editing,data);
       else await call("createModuleItem","announcements",data);
       close(); message("Bekanntmachung gespeichert."); await load();
@@ -103,6 +107,7 @@
   $("annReload").addEventListener("click",load);$("annSearch").addEventListener("input",render);$("annFilter").addEventListener("change",render);
   $("annDescription").addEventListener("input",preview);
   root.addEventListener("click",async function(event){
+    var policyButton=event.target.closest("[data-doc85-confirm],[data-doc85-receipts]");if(policyButton){var row=rows.find(r=>String(r.id)===policyButton.closest("[data-ann-id]")?.dataset.annId);await policy?.handle(event,row,"announcement",load,e=>message(e.message));return;}
     var edit=event.target.closest("[data-ann-edit]"), del=event.target.closest("[data-ann-delete]"), yes=event.target.closest("[data-ann-confirm-yes]"), no=event.target.closest("[data-ann-confirm-no]");
     if(edit){var row=rows.find(function(r){return String(r.id)===edit.dataset.annEdit;});if(row)open(row);return;}
     if(del){del.closest(".lspd-announcement-card").querySelector(".lspd-confirm").classList.add("is-open");return;}

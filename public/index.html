@@ -806,7 +806,7 @@
     content="width=device-width, initial-scale=1.0"
   >
 
-  <title>LSPD MDT · v84</title>
+  <title>LSPD MDT · v85</title>
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=370">
   <link rel="shortcut icon" href="/favicon.ico?v=370">
@@ -2722,8 +2722,10 @@
     @media(max-width:650px) { .fib-duty-picker { right:8px; width:calc(100vw - 16px); max-height:68vh; } .fib-duty-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
 
-  <script src="/js/cloud-api.js?v=84" defer></script>
-<script src="/js/assistant-chat-v83.js?v=83" defer></script>
+  <script src="/js/cloud-api.js?v=84.1" defer></script>
+<script src="/js/assistant-chat-v83.js?v=85" defer></script>
+<script src="/js/document-policy-v85.js?v=85" defer></script>
+<link rel="stylesheet" href="/document-policy-v85.css?v=85">
 <link rel="stylesheet" href="/lspd-v83.css?v=83">
 <script src="/js/personnel-assistant-v81.js?v=81" defer></script>
 <link rel="stylesheet" href="/lspd-personnel-assistant.css?v=81">
@@ -3163,7 +3165,7 @@
 
 
       <div class="sidebar-user">
-        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v84</div>
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v85</div>
 
         <div
           class="user-card"
@@ -3654,7 +3656,7 @@
        NAVIGATION DEFINITION
        ===================================================== */
 
-const NAV_ICON_PATHS = {"command-center":"M3 3h18v18H3z M7 16v-4 M12 16V7 M17 16v-6 M6 18h12","academy-pass":"M5 3h14v18H5z M8 8l2 2 3-3 M8 14l2 2 3-3 M15 9h2 M15 15h2", "ai-assistant":"M5 5h14v14H5z M9 10h.01 M15 10h.01 M9 15h6 M12 2v3 M2 9v6 M22 9v6","dashboard": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", "patrols": "M4 13l2-6h12l2 6v6h-3v-2H7v2H4z M4 13h16 M7 15h1 M16 15h1", "announcements": "M3 10v4h4l10 5V5L7 10z M7 14l2 6h3l-2-5 M20 9v6", "calendar": "M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M7 14h2 M13 14h2 M7 17h2", "vacations": "M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M8 16l2 2 5-5", "officers": "M3 4h18v16H3z M8 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M5 17c0-4 6-4 6 0 M14 9h4 M14 13h4 M14 17h3", "uniform-catalog": "M8 3l4 3 4-3 5 4-3 5-2-1v10H8V11l-2 1-3-5z", "armory": "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M9 12l2 2 4-4", "organization": "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4", "regulations": "M3 5c4-2 7-1 9 1 2-2 5-3 9-1v15c-4-2-7-1-9 1-2-2-5-3-9-1z M12 6v15", "academy": "M2 9l10-5 10 5-10 5z M6 11v6l6 3 6-3v-6 M22 9v7", "academy-documents": "M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h8", "academy-tests": "M6 4h12v17H6z M9 4V2h6v2 M9 11l2 2 4-4 M9 17h6", "academy-results": "M4 3h16v18H4z M8 17v-4 M12 17V8 M16 17v-7", "wanted": "M12 3l9 17H3z M12 9v4 M12 16h.01", "warrants": "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h3 M16 16l2 2 3-3", "records": "M3 6h7l2 3h9v12H3z M3 6V3h8l2 3h7", "fines": "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h4 M8 18h6", "ifines": "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M12 8v5 M12 16h.01", "vehicle-catalog": "M3 11l3-6h12l3 6v7H3z M3 11h18 M6 15h2 M16 15h2 M5 18v3 M19 18v3", "lawyers": "M12 3v18 M5 6h14 M5 6l-3 7h6z M19 6l-3 7h6z M8 21h8", "gangs": "M10 3h4 M11 3v6l-6 10h14L13 9V3 M8 15h8", "bonuses": "M3 5h18v14H3z M3 9h18 M7 15h3 M15 15h3", "system": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z", "logs": "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8 M8 18h5", "duty-history": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2", "workspace": "M3 8h18v13H3z M8 8V4h8v4 M3 13h18 M10 13v2h4v-2", "applications": "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h4 M15 16l2 2 4-4"};
+const NAV_ICON_PATHS = {"command-center":"M3 3h18v18H3z M7 16v-4 M12 16V7 M17 16v-6 M6 18h12","academy-pass":"M5 3h14v18H5z M8 8l2 2 3-3 M8 14l2 2 3-3 M15 9h2 M15 15h2", "dashboard": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", "patrols": "M4 13l2-6h12l2 6v6h-3v-2H7v2H4z M4 13h16 M7 15h1 M16 15h1", "announcements": "M3 10v4h4l10 5V5L7 10z M7 14l2 6h3l-2-5 M20 9v6", "calendar": "M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M7 14h2 M13 14h2 M7 17h2", "vacations": "M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M8 16l2 2 5-5", "officers": "M3 4h18v16H3z M8 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M5 17c0-4 6-4 6 0 M14 9h4 M14 13h4 M14 17h3", "uniform-catalog": "M8 3l4 3 4-3 5 4-3 5-2-1v10H8V11l-2 1-3-5z", "armory": "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M9 12l2 2 4-4", "organization": "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4", "regulations": "M3 5c4-2 7-1 9 1 2-2 5-3 9-1v15c-4-2-7-1-9 1-2-2-5-3-9-1z M12 6v15", "academy": "M2 9l10-5 10 5-10 5z M6 11v6l6 3 6-3v-6 M22 9v7", "academy-documents": "M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h8", "academy-tests": "M6 4h12v17H6z M9 4V2h6v2 M9 11l2 2 4-4 M9 17h6", "academy-results": "M4 3h16v18H4z M8 17v-4 M12 17V8 M16 17v-7", "wanted": "M12 3l9 17H3z M12 9v4 M12 16h.01", "warrants": "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h3 M16 16l2 2 3-3", "records": "M3 6h7l2 3h9v12H3z M3 6V3h8l2 3h7", "fines": "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h4 M8 18h6", "ifines": "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M12 8v5 M12 16h.01", "vehicle-catalog": "M3 11l3-6h12l3 6v7H3z M3 11h18 M6 15h2 M16 15h2 M5 18v3 M19 18v3", "lawyers": "M12 3v18 M5 6h14 M5 6l-3 7h6z M19 6l-3 7h6z M8 21h8", "gangs": "M10 3h4 M11 3v6l-6 10h14L13 9V3 M8 15h8", "bonuses": "M3 5h18v14H3z M3 9h18 M7 15h3 M15 15h3", "system": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z", "logs": "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8 M8 18h5", "duty-history": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2", "workspace": "M3 8h18v13H3z M8 8V4h8v4 M3 13h18 M10 13v2h4v-2", "applications": "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h4 M15 16l2 2 4-4"};
 function navIcon(id){return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NAV_ICON_PATHS[id]||NAV_ICON_PATHS.records}"/></svg>`;}
 const NAVIGATION = [
   {
@@ -3667,7 +3669,6 @@ const NAVIGATION = [
         "file": "Page_Dashboard"
       },
       {"id":"command-center","title":"High Command Center","permission":"command.view","file":"Page_CommandCenter"},
-      {"id":"ai-assistant","title":"LSPD Assistant","permission":"ai.use","file":"Page_AiAssistant"},
       {
         "id": "announcements",
         "title": "Bekanntmachungen",
@@ -8180,7 +8181,7 @@ const NAVIGATION = [
   <div class="guide-content"><p id="lspdGuideIntro"></p><ol id="lspdGuideSteps"></ol><section id="lspdGuideAdmin" hidden><h3>Zusätzliche Verwaltungsfunktionen</h3><ul id="lspdGuideOptional"></ul></section></div>
   <div class="guide-footer"><p>Du kannst die Anleitung jederzeit über das Fragezeichen neben dem Seitentitel erneut öffnen.</p><button type="button" id="lspdGuideDone">Verstanden</button></div>
 </dialog>
-<script src="/js/page-guide.js?v=84" defer></script>
+<script src="/js/page-guide.js?v=84.1" defer></script>
 </body>
 
 </html>

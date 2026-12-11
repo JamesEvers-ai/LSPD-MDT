@@ -5,7 +5,7 @@
   const pages = {
     Page_Dashboard:"dashboard.html", Page_CommandCenter:"command-center.html", Page_Agents:"agents.html", Page_System:"system.html",
     Page_Patrols:"patrols.html", Page_Records:"records.html", "Page_Records(2)":"records.html",
-    Page_Announcements:"announcements.html", Page_Academy:"academy.html", Page_AcademyPass:"academy-pass.html", Page_AiAssistant:"ai-assistant.html", Page_AcademyDocuments:"academy-documents.html", Page_AcademyTests:"academy-tests.html", Page_AcademyResults:"academy-results.html", Page_Vacations:"vacations.html", Page_IFines:"ifines.html", Page_VehicleCatalog:"vehicle-catalog.html", Page_UniformCatalog:"uniform-catalog.html", Page_Armory:"armory.html",
+    Page_Announcements:"announcements.html", Page_Academy:"academy.html", Page_AcademyPass:"academy-pass.html", Page_AcademyDocuments:"academy-documents.html", Page_AcademyTests:"academy-tests.html", Page_AcademyResults:"academy-results.html", Page_Vacations:"vacations.html", Page_IFines:"ifines.html", Page_VehicleCatalog:"vehicle-catalog.html", Page_UniformCatalog:"uniform-catalog.html", Page_Armory:"armory.html",
     Page_Fines:"fines.html", Page_Lawyers:"lawyers.html", Page_Warrants:"warrants.html",
     Page_DutyHistory:"duty-history.html", Page_Workspace:"workspace.html", Page_Applications:"applications.html", Page_Regulations:"regulations.html", Page_Organization:"organization.html", Page_Wanted:"wanted.html", Page_Calendar:"calendar.html", Page_Gangs:"gangs.html", Page_Bonuses:"bonuses.html", Page_Logs:"logs.html"
   };
@@ -18,7 +18,7 @@
   let cacheEpoch = 0;
   const inflightReads = new Map();
   const LIVE_OR_AUTH_READS = new Set([
-    "getWorkspaceLeadership", "getWorkspaceDevelopment", "getCommandCenter", "getApiDiagnostics", "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
+    "getDocumentDistributionOptions", "getDocumentAcknowledgements", "getWorkspaceLeadership", "getWorkspaceDevelopment", "getCommandCenter", "getApiDiagnostics", "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
     "getDashboardStats", "getDashboardStatistics", "getActivePatrols",
     "getLivePatrols", "getCurrentSession", "getNotifications", "getDutyHistory", "getWorkspace", "getApplications", "getApplicationTypes", "getRegulations", "getRegulation", "getRegulationHistory", "getRegulationVersion",
     "getWarrantStatistics", "getRecords", "getRecord", "getRecordShares", "getEquipmentCatalog", "getEquipmentSpecialAccess", "getVacationRequests", "getFinanceAccess", "getBonusData", "getAccountingData", "getPersonnelFileBundle", "getPersonnelHistory", "getPersonnelBadgeData", "getPersonnelAssistant"
@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}?v=84`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=85`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);
@@ -83,7 +83,7 @@
     if(lastToken!==null && token!==lastToken) clearDataCache();
     lastToken=token;
     const authRoutes={login:"login",requestAccount:"register",getCurrentUser:"session",getSessionInfo:"session-info",getMyPermissions:"permissions",logout:"logout",changeOwnPassword:"password",uploadOwnProfileImage:"profile-image",removeOwnProfileImage:"profile-image/remove"};
-    const cacheable=isCacheableRead(method) && token && !authRoutes[method] && !(method==="getModuleItems"&&["dispatchbriefing","gangs"].includes(args[1])) && !["systemGetRankPermissions","systemGetDepartmentPermissions","systemGetPermissions","systemGetUsers","systemGetAllRanks"].includes(method);
+    const cacheable=isCacheableRead(method) && token && !authRoutes[method] && !(method==="getModuleItems"&&["dispatchbriefing","gangs","announcements"].includes(args[1])) && !["systemGetRankPermissions","systemGetDepartmentPermissions","systemGetPermissions","systemGetUsers","systemGetAllRanks"].includes(method);
     const key=cacheable?stableKey(method,args,token):null;
     if(key){
       const entry=dataCache.get(key);
