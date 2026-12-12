@@ -925,23 +925,33 @@ async function dispatchCore(method,args,env,token){
   return {playerId:u.player_id||"",rankId:u.rank||"",rankName:rank?.name||"Kein Rang",range,number,active:u.active===true&&u.approved===true,history:history||[]};
  }
  if(method==="getPersonnelFileBundle"||method==="getPersonnelFile"){
-  const au=await authz(env,token,"officers.view");const uid=text(args[1]);if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
-  const us=await db(env,"users",{query:{select:"id,username,name,rank,active,approved,profile_image",id:`eq.${uid}`,limit:"1"}});if(!us?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
-  const [pp,tt,nn,hh,tx,ranks]=await Promise.all([
-   db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}}),
-   db(env,"personnel_trainings",{query:{select:"*",user_id:`eq.${uid}`,order:"created_at.desc"}}),
-   db(env,"personnel_notes",{query:{select:"id,user_id,type,title,content,created_by,created_by_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc"}}),
-   db(env,"personnel_history",{query:{select:"id,user_id,action,detail,actor_id,actor_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc",limit:"300"}}).catch(()=>[]),
-   db(env,"personnel_terminations",{query:{select:"id,user_id,document_number,payload,created_by_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc",limit:"100"}}).catch(()=>[]),
+  const au=await authz(env,token,"officers.view"),uid=text(args[1]);if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
+  const section=String(args[2]?.section||"full");if(!["full","overview","trainings","notes","sanctions","history"].includes(section))throw Object.assign(new Error("Unbekannter Aktenbereich."),{status:400});
+  const overview=section==="full"||section==="overview",want=x=>section==="full"||section===x;
+  const [us,pp,ranks]=await Promise.all([
+   db(env,"users",{query:{select:overview?"id,username,name,rank,active,approved,profile_image":"id,rank",id:`eq.${uid}`,limit:"1"}}),
+   overview?db(env,"personnel",{query:{select:"user_id,service_number,phone,call_sign,department,unit,primary_division,email,address,entry_date,personnel_status,note",user_id:`eq.${uid}`,limit:"1"}}):Promise.resolve([]),
    rankRows(env)
   ]);
+  if(!us?.length)throw Object.assign(new Error("Beamter nicht gefunden."),{status:404});
   const u=us[0],p=normalizePersonnelRow(pp?.[0]||{}),rank=(ranks||[]).find(r=>String(r.id)===String(u.rank)||r.name===u.rank);
   const viewerRank=(ranks||[]).find(r=>String(r.id)===String(au.user.rank)||r.name===au.user.rank);
   const canViewSanctions=au.master===true||!!(viewerRank&&rank&&Number(rank.level)<Number(viewerRank.level));
+  if(section==="sanctions"&&!canViewSanctions)throw Object.assign(new Error("Keine Berechtigung für Sanktionen dieser Personalakte."),{status:403});
   const agent={...u,...p,rank:rank?.name||u.rank||"Kein Rang",rankId:rank?.id||u.rank||"",rankName:rank?.name||u.rank||"Kein Rang",profileImage:u.profile_image||p.profileImage||""};
-  const sanctions=canViewSanctions?(await db(env,"fib_internal_fines",{query:{select:"id,title,description,status,event_date,metadata,created_at","metadata->>personnel_id":`eq.${uid}`,"metadata->>record_type":"eq.internal_fine_case",order:"created_at.desc",limit:"300"}})||[]).filter(r=>r.metadata?.record_type==="internal_fine_case").map(normalizeModuleRow):[];
-  const terminations=(tx||[]).map(r=>({id:r.id,userId:r.user_id,documentNumber:r.document_number,publicToken:r.payload?.publicToken||"",payload:r.payload||{},createdByName:r.created_by_name||"System",createdAt:r.created_at||""}));
-  return {agent,personnel:p,trainings:(tt||[]).map(normalizeTrainingRow),notes:(nn||[]).map(normalizePersonnelNoteRow),sanctions,sanctionsVisible:canViewSanctions,history:(hh||[]).filter(row=>canViewSanctions||row.action!=="sanction_issued"),terminations,rankOptions:ranks||[]};
+  const result={sanctionsVisible:canViewSanctions};if(overview)Object.assign(result,{agent,personnel:p,rankOptions:ranks||[]});if(section==="overview")return result;
+  const [tt,nn,hh,tx,ss]=await Promise.all([
+   want("trainings")?db(env,"personnel_trainings",{query:{select:"*",user_id:`eq.${uid}`,order:"created_at.desc"}}):[],
+   want("notes")?db(env,"personnel_notes",{query:{select:"id,user_id,type,title,content,created_by,created_by_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc"}}):[],
+   want("history")?db(env,"personnel_history",{query:{select:"id,user_id,action,detail,actor_id,actor_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc",limit:"300",...(!canViewSanctions?{action:"neq.sanction_issued"}:{})}}):[],
+   want("history")?db(env,"personnel_terminations",{query:{select:"id,user_id,document_number,payload,created_by_name,created_at",user_id:`eq.${uid}`,order:"created_at.desc",limit:"100"}}):[],
+   want("sanctions")&&canViewSanctions?db(env,"fib_internal_fines",{query:{select:"id,title,description,status,event_date,metadata,created_at","metadata->>personnel_id":`eq.${uid}`,"metadata->>record_type":"eq.internal_fine_case",order:"created_at.desc",limit:"300"}}):[]
+  ]);
+  if(want("trainings"))result.trainings=(tt||[]).map(normalizeTrainingRow);
+  if(want("notes"))result.notes=(nn||[]).map(normalizePersonnelNoteRow);
+  if(want("sanctions"))result.sanctions=(ss||[]).filter(r=>r.metadata?.record_type==="internal_fine_case").map(normalizeModuleRow);
+  if(want("history")){result.history=(hh||[]).filter(row=>canViewSanctions||row.action!=="sanction_issued");result.terminations=(tx||[]).map(r=>({id:r.id,userId:r.user_id,documentNumber:r.document_number,publicToken:r.payload?.publicToken||"",payload:r.payload||{},createdByName:r.created_by_name||"System",createdAt:r.created_at||""}));}
+  return result;
  }
  if(method==="getPersonnelHistory"){
   const au=await authz(env,token,"officers.view");const uid=text(args[1]);if(!uid)throw new Error("Keine Benutzer-ID angegeben.");
@@ -1540,7 +1550,7 @@ export async function onRequest({request,env}){
   if(url.pathname.startsWith("/api/legacy/")){if(request.method!=="POST")return bad("Methode nicht erlaubt.",405);const p=await readJson(request);const method=decodeURIComponent(url.pathname.slice("/api/legacy/".length));const callArgs=Array.isArray(p.args)?p.args:[];const result=await dispatch(method,callArgs,env,bearer(request,p));return json(result);}
   if(url.pathname==="/api/health") {
    if(request.method!=="GET")return bad("Methode nicht erlaubt.",405);
-   if(url.searchParams.get("deep")!=="1")return json({ok:true,service:"LSPD MDT API",version:"82"});
+   if(url.searchParams.get("deep")!=="1")return json({ok:true,service:"LSPD MDT API",version:"88"});
    const au=await authz(env,bearer(request,{}));
    if(!au.master)return bad("Die API-Diagnose ist nur für einen Master verfügbar.",403);
    const report=await schemaDiagnostics(env);

@@ -51,5 +51,5 @@ export async function schemaDiagnostics(env){
    ["fib_dispatch_briefings","id,title,description,status,metadata,created_by_name,updated_at"]
   ];
   const checks=[];for(let i=0;i<specs.length;i+=3)checks.push(...await Promise.all(specs.slice(i,i+3).map(async([table,columns])=>{const started=Date.now();try{await db(env,table,{query:{select:columns,limit:"0"}});return {table,ok:true,ms:Date.now()-started};}catch(e){return {table,ok:false,ms:Date.now()-started,code:e?.code||null,error:String(e?.message||e).slice(0,240)};}})));
-  return {success:true,version:"85",checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
+  return {success:true,version:"88",checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
 }
