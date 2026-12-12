@@ -1,0 +1,22 @@
+/* v88: a fixed-size, lightweight personnel workspace. Scope to personnel modal. */
+#fibGlobalModalOverlay.fib-modal-agents-mode{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(12,23,37,.62);transition:none}
+#fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal{width:min(1240px,calc(100vw - 32px));max-width:1240px;height:min(860px,calc(100dvh - 28px));max-height:calc(100dvh - 28px);transform:none!important;transition:none!important;box-shadow:0 12px 40px rgba(0,0,0,.24)}
+#fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-body{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden;padding:14px 18px;gap:10px}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-overview{flex:0 0 auto;margin:0!important;padding:12px 16px!important;box-shadow:none!important;border-radius:8px;grid-template-columns:1.55fr .75fr .9fr 1.3fr}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;flex:1;min-height:0;overflow:hidden}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88>.agents-personnel-tabs{display:flex!important;flex-direction:column;align-items:stretch;position:static;overflow-y:auto;overflow-x:hidden;margin:0!important;padding:8px!important;border:1px solid #dce4ec!important;border-radius:8px;box-shadow:none;gap:4px;min-height:0}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88 .agents-personnel-tab{height:auto!important;min-height:38px;flex:none;text-align:left;white-space:normal;line-height:1.35;padding:9px 10px!important;border-radius:6px!important}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88 .agents-personnel-tab.active{background:#e5eff9!important;color:#215b91!important;box-shadow:inset 3px 0 #347fc9}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88 .agents-personnel-tab.active::after{display:none}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-pane88{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;contain:layout paint style}
+#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-pane88>.agents-form{padding:0 8px 12px 0!important}
+#fibGlobalModalOverlay.fib-modal-agents-mode :is(.agents-entry-item,.agents-section-card){box-shadow:none!important}
+#fibGlobalModalOverlay.fib-modal-agents-mode :is(.agents-history-item,.agents-entry-item,.agents-department-member){content-visibility:auto;contain-intrinsic-size:auto 78px}
+#agentsPage .agents-list-row{content-visibility:auto;contain-intrinsic-size:auto 64px}
+@media(max-width:850px){#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88>.agents-personnel-tabs{flex-direction:row;overflow-x:auto;overflow-y:hidden}#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-layout88 .agents-personnel-tab{white-space:nowrap}#fibGlobalModalOverlay.fib-modal-agents-mode .agents-file-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#agentsPage .agents-filterbar88{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end;padding:12px;background:#fff;border:1px solid #dce3eb;border-radius:9px}
+#agentsPage .agents-filterbar88 label{display:grid;gap:5px;font-weight:650;font-size:12px;color:#41566d;min-width:0}
+#agentsPage .agents-filterbar88 select{appearance:auto;width:100%;min-width:0;min-height:38px;padding:7px 10px;border:1px solid #cad6e3;border-radius:6px;color:#243a50;background:#f8fafc;font:inherit}
+#agentsPage .agents-filterbar88 select:disabled{opacity:.55}
+#agentsPage .agents-filterbar88 button{min-height:38px;white-space:nowrap}
+@media(max-width:720px){#agentsPage .agents-filterbar88{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#agentsPage .agents-filterbar88 button{grid-column:1/-1}}

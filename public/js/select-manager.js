@@ -175,5 +175,5 @@
   ['fib-mdt:navigated','fib-mdt:session-invalid','fib-mdt:session-cleared','pagehide','blur'].forEach(event=>window.addEventListener(event,()=>close()));
   function init(){scan(document);new MutationObserver(records=>{if(current&&!visible(current))close();for(const r of records){if(r.type==='attributes'){if(r.target instanceof HTMLFieldSetElement)scan(r.target);continue;}for(const node of r.addedNodes)if(node.nodeType===1&&!node.closest('.fib-ui-select-menu'))scan(node);}}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['disabled','hidden','aria-hidden']});}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-  window.FIB_MDT_SELECTS=Object.freeze({refresh:()=>scan(document),close:()=>close(),reposition:schedulePosition,isOpen:()=>!!current});
+  window.FIB_MDT_SELECTS=Object.freeze({refresh:(root=document)=>scan(root),close:()=>close(),reposition:schedulePosition,isOpen:()=>!!current});
 })();

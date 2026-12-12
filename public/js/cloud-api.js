@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}?v=87`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=88`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);
@@ -126,7 +126,7 @@
     if(p==="withSuccessHandler") return fn=>{success=fn;return proxy};
     if(p==="withFailureHandler") return fn=>{failure=fn;return proxy};
     if(p==="then") return undefined;
-    return (...args)=>{used=true;const method=String(p),t=getToken(),isPublic=publicMethods.has(method)||method==="include";invoke(method,args).then(v=>{if((isPublic||t===getToken())&&typeof success==="function")success(v)}).catch(e=>{if(!isPublic&&t!==getToken())return;if(typeof failure==="function")failure(e);else if(!isSessionError(e))console.error("LSPD MDT API",e)});};
+    return (...args)=>{used=true;const method=String(p),t=getToken(),isPublic=publicMethods.has(method)||method==="include";invoke(method,args).then(v=>{if((isPublic||t===getToken())&&typeof success==="function")success(v)}).catch(e=>{if(!isPublic&&t!==getToken())return;if(typeof failure==="function")failure(e);else if(!isSessionError(e)){console.error("LSPD MDT API",e);window.FIB_MDT_NOTIFICATIONS?.error("MDT-Anfrage fehlgeschlagen",e.message||"Bitte erneut versuchen.")}});};
   }});return proxy;}
   const api={};
   Object.defineProperty(api,"run",{get:makeRunner});

@@ -1,6 +1,7 @@
 /* One shared, lazy-loaded form for the master-only personnel workflows. */
 (()=>{'use strict';
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const toast=(type,title,message='')=>window.FIB_MDT_NOTIFICATIONS?.show(type,title,message);
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const opt=(items,value)=>items.map(x=>`<option value="${esc(x.value)}" ${String(x.value)===String(value)?'selected':''}>${esc(x.label)}</option>`).join('');
  const field=(label,content)=>`<label class="pa81-field"><span>${label}</span>${content}</label>`;
@@ -9,7 +10,7 @@
  const orgs=(items,value)=>[{value:'',label:'Keine Zuordnung'},...([...new Set([...items,...(value&&!items.includes(value)?[value]:[])])].map(x=>({value:x,label:x})))];
  async function mount(panel,{uid,token,operation='promotion',onSaved=()=>{},onTerminate=null}){
   if(!panel)return;panel.innerHTML='<p role="status">Personaldaten werden geladen …</p>';
-  let d;try{d=await window.runServer('getPersonnelAssistant',token,uid);}catch(e){if(panel.isConnected)panel.textContent=e.message;return;}
+  let d;try{d=await window.runServer('getPersonnelAssistant',token,uid);}catch(e){if(panel.isConnected){panel.textContent=e.message;toast("error","Personalassistent",e.message);}return;}
   if(!panel.isConnected)return;
   if(!d?.expected||!Array.isArray(d.ranks)||!Array.isArray(d.organizations)||!Array.isArray(d.divisionAssignments)){panel.textContent="Personaldaten konnten nicht vollständig geladen werden. Bitte erneut öffnen.";return;}
   const p=d.expected, current=d.ranks.find(r=>String(r.id)===p.rank||r.name===p.rank);
@@ -41,16 +42,16 @@
    if(!promotion&&!hire&&current)form.elements.rankId.value=String(current.id);
    form.onsubmit=async ev=>{ev.preventDefault();if(busy||!form.reportValidity())return;
     const f=Object.fromEntries(new FormData(form));const data={...f,operation:op,expected:p,department:promotion?p.department:f.department,unit:promotion?p.unit:f.unit,primaryDivision:promotion?p.primary_division:f.primaryDivision};
-    if(!data.rankId){msg.textContent='Bitte einen Dienstgrad auswählen.';return;}
-    if(op==='transfer'&&!data.department){msg.textContent='Bitte eine Abteilung auswählen.';return;}
+    if(!data.rankId){msg.textContent='Bitte einen Dienstgrad auswählen.';toast('error','Personalassistent',msg.textContent);return;}
+    if(op==='transfer'&&!data.department){msg.textContent='Bitte eine Abteilung auswählen.';toast('error','Personalassistent',msg.textContent);return;}
     busy=true;submit.disabled=true;panel.querySelectorAll('[data-op]').forEach(b=>b.disabled=true);msg.textContent='Vorgang wird gespeichert …';
     try{const result=await window.runServer('applyPersonnelAssistant',token,uid,data);if(!result?.success)throw Error('Speicherung nicht bestätigt. Bitte neu laden.');if(!panel.isConnected)return;
      panel.innerHTML=`<div class="pa81"><header><small>VORGANG ABGESCHLOSSEN</small><h3 style="color:#fff!important">${title} erfolgreich gespeichert</h3></header><dl><dt>Dienstgrad</dt><dd>${esc(result.rank)}</dd><dt>Dienstnummer</dt><dd>${esc(result.number||'—')}</dd><dt>Callsign</dt><dd>${esc(result.callSign)}</dd><dt>Organisation</dt><dd>${esc([result.department,result.unit,result.primaryDivision].filter(Boolean).join(' / '))}</dd></dl>${result.issue?.discord_text?'<label class="pa81-field"><span>Discord-Vorlage · Dienstnummernvergabe</span><textarea rows="8" readonly class="pa81-discord">'+esc(result.issue.discord_text)+'</textarea></label><button type="button" class="pa81-primary" data-copy>Discord-Nachricht kopieren</button><p role="status" class="pa81-copy-message"></p>':'<p>Keine neue Dienstnummer erforderlich.</p>'}<p>Personalhistorie und Benachrichtigung wurden gespeichert.</p></div>`;
      const copy=panel.querySelector('[data-copy]');if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.issue.discord_text);panel.querySelector('.pa81-copy-message').textContent='Kopiert.';}catch{panel.querySelector('textarea').select();panel.querySelector('.pa81-copy-message').textContent='Bitte markierten Text manuell kopieren.';}};
-     onSaved(result);
-    }catch(e){if(panel.isConnected){msg.textContent=e.message||'Speichern fehlgeschlagen. Bitte prüfen und erneut versuchen.';submit.disabled=false;panel.querySelectorAll('[data-op]').forEach(b=>b.disabled=false);}}finally{busy=false;}
+     toast("success",title+" gespeichert");onSaved(result);
+    }catch(e){if(panel.isConnected){msg.textContent=e.message||'Speichern fehlgeschlagen. Bitte prüfen und erneut versuchen.';toast('error','Personalassistent',msg.textContent);submit.disabled=false;panel.querySelectorAll('[data-op]').forEach(b=>b.disabled=false);}}finally{busy=false;}
    };
-   window.FIB_MDT_SELECTS?.refresh?.();
+   window.FIB_MDT_SELECTS?.refresh?.(panel);
   }
   draw(operation);
  }

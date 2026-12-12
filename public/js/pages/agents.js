@@ -52,6 +52,7 @@
             modalTab: "personal",
 
             departmentFilter: "all",
+            rankFilter:"all",
 
             viewMode: "active",
 
@@ -68,7 +69,7 @@
     const pageRoot = document.getElementById("agentsPage");
     const mounted = () => !!pageRoot?.isConnected;
     const ownModal = () => mounted() && document.getElementById("fibGlobalModalOverlay")?.classList.contains("open") && document.getElementById("fibGlobalModalOverlay")?.classList.contains("fib-modal-agents-mode") && !!state.selectedAgent;
-    let listRequest = null, fileEpoch = 0, historyRequest = null;
+    let listRequest = null, fileEpoch = 0, sectionRequests = new Map(), sectionErrors = new Map(), searchFrame = 0;
 
 
     /* =====================================================
@@ -588,27 +589,27 @@
     );
 
 
-    function bindDepartmentTabs() {
-        document.querySelectorAll("[data-agent-department]").forEach(button => {
-            button.onclick = function() {
-                state.viewMode = "active";
-                state.departmentFilter = button.dataset.agentDepartment || "all";
-                document.querySelectorAll("[data-agent-department]").forEach(item => item.classList.toggle("active", item === button));
-                document.querySelectorAll("[data-agent-view]").forEach(item => item.classList.toggle("active", item.dataset.agentView === "active"));
-                filterAgents($("agentsSearchInput")?.value || "");
-            };
-        });
-        document.querySelectorAll("[data-agent-view]").forEach(button => {
-            button.onclick = function() {
-                state.viewMode = button.dataset.agentView || "active";
-                document.querySelectorAll("[data-agent-view]").forEach(item => item.classList.toggle("active", item === button));
-                document.querySelectorAll("[data-agent-department]").forEach(item => item.classList.toggle("active", item.dataset.agentDepartment === "all" && state.viewMode === "active"));
-                if (state.viewMode === "terminated") loadTerminatedAgents();
-                else filterAgents($("agentsSearchInput")?.value || "");
-            };
-        });
+    function syncPersonnelFilters(){
+        const active=state.viewMode==="active",department=$("agentsDepartmentFilter88"),rank=$("agentsRankFilter88");
+        if(department)department.disabled=!active;if(rank)rank.disabled=!active;
+        document.querySelectorAll("[data-agent-view]").forEach(item=>{const selected=item.dataset.agentView===state.viewMode;item.classList.toggle("active",selected);item.setAttribute("aria-selected",String(selected));});
+        if(department)department.value=state.departmentFilter;if(rank)rank.value=state.rankFilter;
     }
-
+    function updatePersonnelFilterOptions(){
+        const department=$("agentsDepartmentFilter88"),rank=$("agentsRankFilter88");
+        if(department){const names=[...new Set([...DEPARTMENTS,...state.agents.map(a=>String(a.department||"")).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,"de"));department.innerHTML='<option value="all">Alle Abteilungen</option>'+names.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");if(!names.includes(state.departmentFilter))state.departmentFilter="all";}
+        if(rank){const names=[...new Set(state.agents.map(a=>String(a.rankName||a.rank||"")).filter(Boolean))];rank.innerHTML='<option value="all">Alle Dienstgrade</option>'+names.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");if(!names.includes(state.rankFilter))state.rankFilter="all";}
+        syncPersonnelFilters();
+    }
+    function bindDepartmentTabs() {
+        const filter=()=>filterAgents($("agentsSearchInput")?.value||"");
+        const department=$("agentsDepartmentFilter88"),rank=$("agentsRankFilter88");
+        if(department)department.onchange=()=>{state.departmentFilter=department.value;filter();};
+        if(rank)rank.onchange=()=>{state.rankFilter=rank.value;filter();};
+        const reset=$("agentsResetFilters88");if(reset)reset.onclick=()=>{state.departmentFilter=state.rankFilter="all";$("agentsSearchInput").value="";syncPersonnelFilters();filter();};
+        document.querySelectorAll("[data-agent-view]").forEach(button=>button.onclick=()=>{state.viewMode=button.dataset.agentView||"active";syncPersonnelFilters();if(state.viewMode==="terminated")loadTerminatedAgents();else{if(!state.agents.length)loadAgents();else filter();}});
+        updatePersonnelFilterOptions();
+    }
 
     /* =====================================================
        SEARCH
@@ -628,9 +629,7 @@
         input.oninput =
             function() {
 
-                filterAgents(
-                    this.value
-                );
+                cancelAnimationFrame(searchFrame);const query=this.value;searchFrame=requestAnimationFrame(()=>{if(mounted())filterAgents(query);});
 
             };
 
@@ -662,7 +661,7 @@
         }
 
         const department = String(state.departmentFilter || "all");
-        const source = department === "all" ? state.agents : state.agents.filter(agent => String(agent.department || "") === department);
+        const source = state.agents.filter(agent => (department === "all" || String(agent.department || "") === department) && (state.rankFilter==="all"||String(agent.rankName||agent.rank||"")===state.rankFilter));
 
         if (!value) {
 
@@ -713,6 +712,7 @@
         }
 
 
+        updateAgentsCount();
         renderAgentsList();
 
     }
@@ -734,9 +734,9 @@
                 if (!mounted()) return;
                 const agents=Array.isArray(response)?response:response?.agents;
                 if(!Array.isArray(agents))throw new Error("Der Server hat keine gültige Beamtenliste zurückgegeben.");
-                state.agents=agents;sortAgentsByRank();
+                state.agents=agents;sortAgentsByRank();updatePersonnelFilterOptions();
                 if(state.viewMode==="active"){updateAgentsCount();filterAgents($("agentsSearchInput")?.value||"");}
-            } catch(error) {if(mounted()&&state.viewMode==="active") {if(!state.agents.length)renderAgentsError(error.message||"Die Beamten konnten nicht geladen werden.");else showAgentError(error.message||"Aktualisierung fehlgeschlagen.");}}
+            } catch(error) {if(mounted()&&state.viewMode==="active") {if(!state.agents.length)renderAgentsError(error.message||"Die Beamten konnten nicht geladen werden.");showAgentError(error.message||"Aktualisierung fehlgeschlagen.");}}
             finally {listRequest=null;}
         })();return listRequest;
     }
@@ -759,11 +759,12 @@
         }).withFailureHandler(error => {
             state.terminatedLoading=false;if(!mounted()||state.viewMode!=="terminated")return;
             console.error("LSPD MDT – Kündigungsarchiv:", error);
-            renderAgentsError(error?.message || "Die gekündigten Personen konnten nicht geladen werden.");
+            renderAgentsError(error?.message || "Die gekündigten Personen konnten nicht geladen werden.");showAgentError(error?.message||"Kündigungsarchiv konnte nicht geladen werden.");
         }).getPersonnelTerminations(token);
     }
 
     function renderTerminatedList() {
+        if($("agentsList"))$("agentsList").onclick=null;
         const list = $("agentsList");
         if (!list) return;
         const records = Array.isArray(state.filteredAgents) ? state.filteredAgents : [];
@@ -808,10 +809,7 @@
         const count = state.viewMode === "terminated" ? state.terminatedRecords.length : state.agents.length;
 
 
-        element.textContent =
-            count === 1
-                ? "1 Beamter"
-                : `${count} Beamte`;
+        element.textContent = state.viewMode==="active"?`${state.filteredAgents.length} / ${count} Beamte`:`${count} Kündigungsschreiben`;
 
     }
 
@@ -858,62 +856,7 @@
                 .join("");
 
 
-        list
-            .querySelectorAll(
-                "[data-agent-id]"
-            )
-            .forEach(
-                row => {
-
-                    row.addEventListener(
-                        "click",
-                        function(event) {
-
-                            if (
-                                event.target.closest(
-                                    ".agents-file-button"
-                                )
-                            ) {
-
-                                return;
-
-                            }
-
-
-                            openPersonnelFile(
-                                row.dataset.agentId
-                            );
-
-                        }
-                    );
-
-                }
-            );
-
-
-        list
-            .querySelectorAll(
-                ".agents-file-button"
-            )
-            .forEach(
-                button => {
-
-                    button.addEventListener(
-                        "click",
-                        function(event) {
-
-                            event.stopPropagation();
-
-
-                            openPersonnelFile(
-                                button.dataset.agentId
-                            );
-
-                        }
-                    );
-
-                }
-            );
+        list.onclick=event=>{const target=event.target.closest('[data-agent-id]');if(target&&list.contains(target))openPersonnelFile(target.dataset.agentId);};
 
     }
 
@@ -1056,7 +999,7 @@
                 ? `
 
                     <img
-                        class="agents-avatar"
+                        class="agents-avatar" loading="lazy" decoding="async"
                         src="${escapeHtml(profileImage)}"
                         alt=""
                     >
@@ -1228,16 +1171,25 @@
        OPEN PERSONNEL FILE
     ====================================================== */
 
-    function loadPersonnelHistory() {
+    function loadFileSection(section) {
         const agent=state.selectedAgent,epoch=fileEpoch;
         if(!agent||!ownModal())return Promise.resolve([]);
-        if(historyRequest?.epoch===epoch)return historyRequest.promise;
-        const promise=window.runServer("getPersonnelHistory",getAgentsSessionToken(),String(agent.id)).then(rows=>{
-            if(epoch===fileEpoch&&ownModal()){state.history=Array.isArray(rows)?rows:[];state.historyLoaded=true;state.historyError="";if(state.modalTab==="history")renderPersonnelModal(true);}
-            return rows;
-        }).finally(()=>{if(historyRequest?.promise===promise)historyRequest=null;});
-        historyRequest={epoch,promise};return promise;
+        if(sectionRequests.has(section))return sectionRequests.get(section);
+        sectionErrors.delete(section);
+        const promise=window.runServer("getPersonnelFileBundle",getAgentsSessionToken(),String(agent.id),{section}).then(bundle=>{
+            if(epoch!==fileEpoch||!ownModal())return [];
+            state[section]=Array.isArray(bundle[section])?bundle[section]:[];
+            state[section+"Loaded"]=true;
+            if(section==="history"){state.terminations=bundle.terminations||[];state.historyError="";}
+            if(state.modalTab===section)renderPersonnelModal(true);
+            return state[section];
+        }).catch(error=>{
+            if(epoch===fileEpoch&&ownModal()){sectionErrors.set(section,error.message||"Aktenbereich konnte nicht geladen werden.");showAgentError(sectionErrors.get(section));if(state.modalTab===section)renderPersonnelModal(true);}
+            throw error;
+        }).finally(()=>{if(sectionRequests.get(section)===promise)sectionRequests.delete(section);});
+        sectionRequests.set(section,promise);return promise;
     }
+    function loadPersonnelHistory(){return loadFileSection("history");}
 
     function openPersonnelFile(
         userIdOrAgent
@@ -1308,8 +1260,8 @@
         }
 
 
-        const epoch=++fileEpoch;
-        state.selectedAgent = { ...agent };
+        const epoch=++fileEpoch;sectionRequests=new Map();sectionErrors=new Map();
+        state.selectedAgent = { ...agent };state.academyCache=new Map();
         state.bundleError="";state.historyError="";
 
 
@@ -1464,17 +1416,15 @@
                     state.sanctions = Array.isArray(bundle.sanctions) ? bundle.sanctions : [];
                     state.terminations = Array.isArray(bundle.terminations) ? bundle.terminations : [];
                     state.history = Array.isArray(bundle.history) ? bundle.history : [];
-                    state.historyLoaded = true;
+                    state.historyLoaded = Array.isArray(bundle.history);
                     state.sanctionsVisible = bundle.sanctionsVisible === true;
-                    state.sanctionsLoaded = true;
+                    state.sanctionsLoaded = Array.isArray(bundle.sanctions);
 
 
-                    state.trainingsLoaded =
-                        true;
+                    state.trainingsLoaded = Array.isArray(bundle.trainings);
 
 
-                    state.notesLoaded =
-                        true;
+                    state.notesLoaded = Array.isArray(bundle.notes);
 
 
                     state.bundleLoaded =
@@ -1522,7 +1472,8 @@
 
             .getPersonnelFileBundle(
                 token,
-                requestedId
+                requestedId,
+                {section:"overview"}
             );
 
     }
@@ -1535,7 +1486,7 @@
     function openAgentsModal() {
         const manager = window.FIB_MDT_MODAL;
         if (!manager || typeof manager.open !== "function") { showAgentError("Das globale MDT-Modal ist nicht verfügbar."); return false; }
-        manager.open({ title:"Personalakte", subtitle:"", body:"", modalClass:"agents", cancelText:"Schließen", cancelVisible:true, focus:false, onClose:()=>{fileEpoch++;state.selectedAgent=null;state.bundleLoading=false;state.bundleLoaded=false;if(mounted()&&state.listDirty){state.listDirty=false;loadAgents();}} });
+        manager.open({ title:"Personalakte", subtitle:"", body:"", modalClass:"agents", cancelText:"Schließen", cancelVisible:true, focus:false, onClose:()=>{fileEpoch++;state.selectedAgent=null;state.academyCache=null;state.bundleLoading=false;state.bundleLoaded=false;if(mounted()&&state.listDirty){state.listDirty=false;loadAgents();}} });
         return true;
     }
 
@@ -1559,7 +1510,7 @@
         const e=escapeHtml;
         const date=value=>value?new Date(value).toLocaleString("de-AT",{timeZone:"Europe/Vienna",dateStyle:"medium",timeStyle:"short"}):"—";
         let d;
-        try{d=await window.runServer("getPersonnelBadgeData",token,uid);}catch(error){if(current())panel.textContent=error.message||"Dienstnummern konnten nicht geladen werden.";return;}
+        try{d=await window.runServer("getPersonnelBadgeData",token,uid);}catch(error){if(current()){panel.textContent=error.message||"Dienstnummern konnten nicht geladen werden.";showAgentError(panel.textContent);}return;}
         if(!current())return;
         const r=Array.isArray(d.range)?d.range:null;
         const fmt=n=>String(n).padStart(r?.[2]||3,"0");
@@ -1581,7 +1532,7 @@
         </div><div class="agents-section-card" style="padding:16px;margin-top:12px;display:grid;gap:10px"><div class="agents-section-title">Discord-Vorlage & Vergabehistorie</div>
           ${(d.history||[]).length?`<label class="agents-form-label" for="badgeHistory74">Vergabe auswählen (letzte 100)</label><select class="agents-form-select fib-modal-select" id="badgeHistory74">${d.history.map(x=>`<option value="${e(x.id)}">${e(x.new_number)} · ${e(x.rank_name)} · ${e(date(x.issued_at))}</option>`).join("")}</select><textarea id="badgeDiscord74" class="agents-form-textarea" readonly rows="8" style="min-height:180px;white-space:pre-wrap;font-family:monospace">${e(d.history[0].discord_text)}</textarea><div class="agents-inline-actions"><button type="button" id="badgeCopy74" class="agents-small-button primary">Discord-Nachricht kopieren</button><span id="badgeCopyStatus74" role="status" aria-live="polite"></span></div>`:"<p>Noch keine dokumentierte Vergabe. Nach der ersten Vergabe erscheint hier die Discord-Vorlage.</p>"}
         </div>`;
-        const q=id=>panel.querySelector("#"+id), msg=(value,err=false)=>{const el=q("badgeMessage74");if(el){el.textContent=value;el.style.color=err?"#a32929":"#246044";}};
+        const q=id=>panel.querySelector("#"+id), msg=(value,err=false)=>{const el=q("badgeMessage74");if(el){el.textContent=value;el.style.color=err?"#a32929":"#246044";}if(err)showAgentError(value);};
         let busy=false;
         function setBusy(v){busy=v;for(const b of panel.querySelectorAll("button,input,select"))if(b.id!=="badgeCopy74"&&b.id!=="badgeHistory74"){if(v){b.dataset.badgeWasDisabled=String(b.disabled);b.disabled=true;}else if(b.dataset.badgeWasDisabled!==undefined){b.disabled=b.dataset.badgeWasDisabled==="true";delete b.dataset.badgeWasDisabled;}}}
         const player=q("badgePlayer74");
@@ -1589,7 +1540,7 @@
             if(busy)return;
             if(player.readOnly){player.readOnly=false;player.focus();q("badgeEditPlayer74").textContent="Spieler-ID speichern";return;}
             const playerId=player.value.trim();if(!/^[0-9]{1,15}$/.test(playerId)||!/[1-9]/.test(playerId)){msg("Bitte eine gültige Spieler-ID angeben.",true);return;}
-            setBusy(true);try{const result=await window.runServer("savePersonnelPlayerId",token,uid,{playerId,expectedPlayerId:d.playerId});if(!result?.success)throw Error("Speicherung fehlgeschlagen.");if(current())await loadBadgePanel74(panel,uid);}catch(error){if(current())msg(error.message,true);}finally{if(current())setBusy(false);}
+            setBusy(true);try{const result=await window.runServer("savePersonnelPlayerId",token,uid,{playerId,expectedPlayerId:d.playerId});if(!result?.success)throw Error("Speicherung fehlgeschlagen.");if(current()){showAgentSuccess("Spieler-ID gespeichert.");await loadBadgePanel74(panel,uid);}}catch(error){if(current())msg(error.message,true);}finally{if(current())setBusy(false);}
         };
         q("badgeIssue74").onclick=async()=>{
             if(busy||!enabled)return;
@@ -1607,7 +1558,7 @@
         };
         if(q("badgeHistory74")){q("badgeHistory74").onchange=()=>{const item=d.history.find(x=>String(x.id)===q("badgeHistory74").value);q("badgeDiscord74").value=item?.discord_text||"";q("badgeCopyStatus74").textContent="";};}
         if(q("badgeCopy74"))q("badgeCopy74").onclick=async()=>{const area=q("badgeDiscord74");try{await navigator.clipboard.writeText(area.value);q("badgeCopyStatus74").textContent="Kopiert.";}catch(_){area.focus();area.select();q("badgeCopyStatus74").textContent="Bitte Strg + C drücken.";}};
-        window.FIB_MDT_SELECTS?.refresh();
+        window.FIB_MDT_SELECTS?.refresh(panel);
     }
 
     function renderPersonnelModal(
@@ -1677,17 +1628,29 @@
             `Personalakte · ${rank}`;
 
 
+        const overviewHTML=()=>`<div class="agents-file-overview"><div><span class="agents-overview-kicker">PERSONALAKTE</span><strong>${escapeHtml(name)}</strong><span>${escapeHtml(rank)}</span></div><div><span>Dienstnummer</span><strong>${escapeHtml(agent.serviceNumber||"—")}</strong></div><div><span>Callsign</span><strong>${escapeHtml(agent.callSign||"—")}</strong></div><div><span>Abteilung</span><strong>${escapeHtml(agent.department||"—")}</strong></div></div>`;
+        const section=state.modalTab;
+        const lazy=["trainings","notes","sanctions","history"].includes(section);
         if (state.bundleError && !state.bundleLoaded) {
             body.innerHTML=`<div class="agents-form"><div class="agents-section-card"><p>${escapeHtml(state.bundleError)}</p><button class="agents-system-button" id="agents-retry-file">Erneut versuchen</button></div></div>`;
             body.querySelector("#agents-retry-file").onclick=()=>openPersonnelFile(agent);return;
         }
         if (!loaded && state.bundleLoading) {
-            body.innerHTML = `${renderTabs("personal")}<div class="agents-form"><div class="agents-personnel-loading-strip">Personalakte wird geladen …</div></div>`;
+            body.innerHTML = overviewHTML()+`<div class="agents-form" role="status"><div class="agents-personnel-loading-strip">Personalien werden geladen …</div></div>`;
             bindPersonnelTabEvents();
             return;
         }
 
-        if (
+        window.FIB_MDT_SELECTS?.close?.();
+        const savedScroll=body.dataset.activePersonnelTab===section?(body.querySelector(".agents-file-pane88")?.scrollTop||0):0;
+        body.dataset.activePersonnelTab=section;
+        if(lazy&&!state[section+"Loaded"]){
+            const error=sectionErrors.get(section);
+            body.innerHTML=renderTabs(section)+`<div class="agents-form"><div class="agents-section-card" role="status">${error?escapeHtml(error)+' <button type="button" class="agents-small-button" id="retryPersonnelSection">Erneut versuchen</button>':'Aktenbereich wird geladen …'}</div></div>`;
+            if(error)body.querySelector('#retryPersonnelSection').onclick=()=>{sectionErrors.delete(section);renderPersonnelModal(true);};
+            else loadFileSection(section).catch(()=>{});
+        }
+        else if (
             state.modalTab ===
             "department"
         ) {
@@ -1702,7 +1665,7 @@
         ) {
 
             body.innerHTML = renderTrainingsTab();
-            const el=body.querySelector("#agentAcademy87");if(el)window.LSPDRankPassports87?.mount(el,{uid:String(agent.id||agent.userId||""),token:getAgentsSessionToken()});
+            const el=body.querySelector("#agentAcademy87");if(el)window.LSPDRankPassports87?.mount(el,{uid:String(agent.id||agent.userId||""),token:getAgentsSessionToken(),cache:state.academyCache});
 
         }
         else if (
@@ -1720,7 +1683,7 @@
         else if (state.modalTab === "duty64" && canViewSelectedDuty64()) {
             body.innerHTML=renderTabs("duty64")+'<div class="agents-form"><div class="agents-section"><div class="agents-section-title">Dienstzeiten</div><div id="agentDuty64">Dienstzeiten werden geladen …</div></div></div>';
             const el=body.querySelector('#agentDuty64'),uid=String(agent.id||agent.userId||'');
-            window.runServer('getDutyHistory',sessionStorage.getItem('fib_mdt_session')||'',{userId:uid}).then(d=>{if(!el.isConnected)return;const hours=s=>{const m=Math.floor(Math.max(0,Number(s)||0)/60);return Math.floor(m/60)+' h '+m%60+' min';};el.innerHTML='<p><strong>Diese Woche:</strong> '+hours(d.totals.weekSeconds)+' · <strong>Dieser Monat:</strong> '+hours(d.totals.monthSeconds)+'</p><p>Letzte '+d.items.length+' Dienste</p>'+d.items.map(r=>'<p>'+escapeHtml(new Date(r.started_at).toLocaleString('de-AT'))+' – '+(r.ended_at?escapeHtml(new Date(r.ended_at).toLocaleString('de-AT')):'Im Dienst')+(r.estimated_start?' (ab Migration)':'')+'</p>').join('');}).catch(e=>{if(el.isConnected)el.textContent=e.message||'Dienstzeiten nicht verfügbar.';});
+            window.runServer('getDutyHistory',sessionStorage.getItem('fib_mdt_session')||'',{userId:uid}).then(d=>{if(!el.isConnected)return;const hours=s=>{const m=Math.floor(Math.max(0,Number(s)||0)/60);return Math.floor(m/60)+' h '+m%60+' min';};el.innerHTML='<p><strong>Diese Woche:</strong> '+hours(d.totals.weekSeconds)+' · <strong>Dieser Monat:</strong> '+hours(d.totals.monthSeconds)+'</p><p>Letzte '+d.items.length+' Dienste</p>'+d.items.map(r=>'<p>'+escapeHtml(new Date(r.started_at).toLocaleString('de-AT'))+' – '+(r.ended_at?escapeHtml(new Date(r.ended_at).toLocaleString('de-AT')):'Im Dienst')+(r.estimated_start?' (ab Migration)':'')+'</p>').join('');}).catch(e=>{if(el.isConnected){el.textContent=e.message||'Dienstzeiten nicht verfügbar.';showAgentError(el.textContent);}});
         }
         else if (state.modalTab === "assistant81" && canManageBadges74()) {
             body.innerHTML=renderTabs("assistant81")+'<div class="agents-form" id="personnelAssistant81"></div>';
@@ -1752,18 +1715,19 @@
         }
 
 
-        body.insertAdjacentHTML("afterbegin",`<div class="agents-file-overview"><div><span class="agents-overview-kicker">PERSONALAKTE</span><strong>${escapeHtml(name)}</strong><span>${escapeHtml(rank)}</span></div><div><span>Dienstnummer</span><strong>${escapeHtml(agent.serviceNumber||"—")}</strong></div><div><span>Callsign</span><strong>${escapeHtml(agent.callSign||"—")}</strong></div><div><span>Abteilung</span><strong>${escapeHtml(agent.department||"—")}</strong></div></div>`);
+        body.insertAdjacentHTML("afterbegin",overviewHTML());
+        const tabs=body.querySelector('.agents-personnel-tabs');
+        if(tabs){const layout=document.createElement('div');layout.className='agents-file-layout88';const pane=document.createElement('div');pane.className='agents-file-pane88';const rest=[...body.children].filter(x=>x!==tabs&&!x.classList.contains('agents-file-overview'));layout.append(tabs,pane);pane.append(...rest);body.append(layout);}
+        if(body.querySelector(".agents-file-pane88"))body.querySelector(".agents-file-pane88").scrollTop=savedScroll;
         bindPersonnelTabEvents();
-        populateRankSelect();
-        if (window.FIB_MDT_SELECTS && typeof window.FIB_MDT_SELECTS.refresh === "function") window.FIB_MDT_SELECTS.refresh();
+        if(section==="personal")populateRankSelect();
+        window.FIB_MDT_SELECTS?.refresh?.(body);
 
-        bindPersonalForm();
-
-        bindTrainingForm();
-        bindDepartmentWorkspace();
-
-        bindNoteForm();
-        bindTerminationForm();
+        if(section==="personal")bindPersonalForm();
+        if(section==="trainings")bindTrainingForm();
+        if(section==="department")bindDepartmentWorkspace();
+        if(section==="notes")bindNoteForm();
+        if(section==="termination")bindTerminationForm();
         // Keep the existing save action visible in the global modal footer, even on long forms.
         const saveButton=body.querySelector('#agentSavePersonalButton, #agentDepartmentWorkspaceSave');
         const footer=$("fibGlobalModalFooter");
@@ -1869,7 +1833,6 @@
             if(!ownModal()||state.bundleLoading)return;event.preventDefault();
             const tab=button.dataset.personnelTab||"personal";if(tab===state.modalTab)return;
             state.modalTab=tab;renderPersonnelModal(true);
-            if(tab==="history"&&!state.historyLoaded){const epoch=fileEpoch;loadPersonnelHistory().catch(error=>{if(epoch!==fileEpoch||!ownModal())return;state.historyLoaded=true;state.historyError=error.message||"Historie konnte nicht geladen werden.";if(state.modalTab==="history")renderPersonnelModal(true);});}
         });
     }
 
@@ -2689,7 +2652,7 @@
 
 
                     renderPersonnelModal(true);
-                    loadPersonnelHistory().catch(function () {});
+                    state.historyLoaded=false;sectionErrors.delete("history");if(state.modalTab==="history")loadPersonnelHistory().catch(()=>{});
                     showAgentSuccess(
                         "Die Personalakte wurde erfolgreich gespeichert."
                     );
@@ -3592,7 +3555,7 @@
                     );
 
 
-                    loadPersonnelHistory().catch(function () {});
+                    state.historyLoaded=false;sectionErrors.delete("history");if(state.modalTab==="history")loadPersonnelHistory().catch(()=>{});
                     showAgentSuccess(
                         "Die Schulung wurde gelöscht."
                     );
@@ -3703,7 +3666,7 @@
                 filterAgents($("agentsSearchInput")?.value || "");
                 showAgentSuccess("Kündigung dokumentiert. Das dauerhafte externe Dokument wurde geöffnet.");
                 if(result.url) { try { window.open(new URL(result.url,window.location.origin).href,"_blank","noopener"); } catch(e) {} if(navigator.clipboard) navigator.clipboard.writeText(new URL(result.url,window.location.origin).href).catch(()=>{}); }
-                state.modalTab="history"; renderPersonnelModal(true); loadPersonnelHistory().catch(()=>{});
+                state.historyLoaded=false;sectionErrors.delete("history");state.modalTab="history"; renderPersonnelModal(true);
             }).withFailureHandler(error=>{if(button)button.disabled=false;showAgentError(error?.message||"Das Kündigungsschreiben konnte nicht erstellt werden.");}).createPersonnelTermination(getAgentsSessionToken(),targetId,data);
         });
     }
@@ -4251,7 +4214,7 @@
                     );
 
 
-                    loadPersonnelHistory().catch(function () {});
+                    state.historyLoaded=false;sectionErrors.delete("history");if(state.modalTab==="history")loadPersonnelHistory().catch(()=>{});
                     showAgentSuccess(
                         "Der Vermerk wurde hinzugefügt."
                     );
@@ -4353,7 +4316,7 @@
                     );
 
 
-                    loadPersonnelHistory().catch(function () {});
+                    state.historyLoaded=false;sectionErrors.delete("history");if(state.modalTab==="history")loadPersonnelHistory().catch(()=>{});
                     showAgentSuccess(
                         "Der Vermerk wurde gelöscht."
                     );
@@ -4396,6 +4359,7 @@
     function showAgentError(
         message
     ) {
+        if(window.FIB_MDT_NOTIFICATIONS){window.FIB_MDT_NOTIFICATIONS.error("Personalverwaltung",message);return;}
 
         if (
             typeof window.showSystemError ===
@@ -4422,6 +4386,7 @@
     function showAgentSuccess(
         message
     ) {
+        if(window.FIB_MDT_NOTIFICATIONS){window.FIB_MDT_NOTIFICATIONS.success("Personalverwaltung",message);return;}
 
         if (
             typeof window.showSystemSuccess ===
@@ -4454,7 +4419,7 @@
         if(!/Personnel|Agent|Training|Note|Rank|User|Termination|Sanction/i.test(method))return;
         if(/Termination|User/i.test(method))state.terminatedLoaded=false;
         // Local save handlers update the active form. Never replace a draft in response to a mutation event.
-        if(ownModal()){state.listDirty=true;state.historyLoaded=false;return;}
+        if(ownModal()){state.listDirty=true;state.historyLoaded=false;state.academyCache=new Map();return;}
         loadAgents();
     });
 
