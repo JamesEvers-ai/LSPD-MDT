@@ -1168,6 +1168,8 @@ html body #pageContainer #fibRecordsPage .records-tab.active{background:#e3effa!
       .deleteRecord(token(), recordId);
   }
 
+  function quickTarget(){const t=window.LSPDQuick86?.takeTarget('records');if(!t||!getVisibleTabs().includes(t.tab))return false;if(state.searchTimer)clearTimeout(state.searchTimer);state.currentTab=t.tab;state.currentStatus='all';state.page=0;state.search=String(t.filter||t.title||'').slice(0,100);document.getElementById('recordsSearch').value=state.search;state.requestId++;state.pendingKey=null;buildTabs();updateToolbar();updateCreateButton();loadCurrent(true);return true;}
+  life.on(window,'lspd:quick-target',quickTarget);
   function initialize() {
     if (state.initialized) {
       buildTabs();
@@ -1208,7 +1210,7 @@ html body #pageContainer #fibRecordsPage .records-tab.active{background:#e3effa!
     updateToolbar();
     updateCreateButton();
     window.FIB_MDT_SELECTS?.refresh?.();
-    loadCurrent(false);
+    if(!quickTarget())loadCurrent(false);
   }
 
   state.cleanup = function () {

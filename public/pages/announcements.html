@@ -208,6 +208,7 @@
   });
   window.__fibPageLifecycle.on(window,"fib-mdt:refresh-request",function(){if(root.isConnected&&!saving&&!$("annEditor").classList.contains("is-open"))load();});
   window.__fibPageLifecycle.on(window,"fib-mdt:data-changed",function(e){if(root.isConnected&&!saving&&!$("annEditor").classList.contains("is-open")&&/ModuleItem/.test(e.detail?.method||""))load();});
-  load();
+  function quickTarget(){const t=window.LSPDQuick86?.takeTarget('announcements');if(!t)return;$('annSearch').value=t.filter||t.title;$('annFilter').value='';render();}
+  window.__fibPageLifecycle.on(window,'lspd:quick-target',quickTarget);quickTarget();load();
 })();
 </script>

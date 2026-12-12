@@ -18,7 +18,7 @@
   let cacheEpoch = 0;
   const inflightReads = new Map();
   const LIVE_OR_AUTH_READS = new Set([
-    "getDocumentDistributionOptions", "getDocumentAcknowledgements", "getWorkspaceLeadership", "getWorkspaceDevelopment", "getCommandCenter", "getApiDiagnostics", "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
+    "getGlobalSearch", "getDocumentDistributionOptions", "getDocumentAcknowledgements", "getWorkspaceLeadership", "getWorkspaceDevelopment", "getCommandCenter", "getApiDiagnostics", "getCurrentUser", "getSessionInfo", "getMyPermissions", "getPatrols", "getPatrolRevision", "getOwnDuty", "getPatrolSync",
     "getDashboardStats", "getDashboardStatistics", "getActivePatrols",
     "getLivePatrols", "getCurrentSession", "getNotifications", "getDutyHistory", "getWorkspace", "getApplications", "getApplicationTypes", "getRegulations", "getRegulation", "getRegulationHistory", "getRegulationVersion",
     "getWarrantStatistics", "getRecords", "getRecord", "getRecordShares", "getEquipmentCatalog", "getEquipmentSpecialAccess", "getVacationRequests", "getFinanceAccess", "getBonusData", "getAccountingData", "getPersonnelFileBundle", "getPersonnelHistory", "getPersonnelBadgeData", "getPersonnelAssistant"
@@ -52,7 +52,7 @@
     if(templateCache.has(filename)) return templateCache.get(filename);
     if(templateInflight.has(filename)) return templateInflight.get(filename);
     const task=(async()=>{
-      const response=await fetch(`/pages/${filename}?v=85`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
+      const response=await fetch(`/pages/${filename}?v=87`,{credentials:"same-origin",cache:"no-cache",headers:{Accept:"text/html"}});
       const body=await response.text();
       if(!response.ok) throw err({message:body||`Seite ${filename} konnte nicht geladen werden.`},response.status);
       if(!body.trim()) throw new Error(`Die Seitendatei ${filename} ist leer.`);

@@ -2722,12 +2722,14 @@
     @media(max-width:650px) { .fib-duty-picker { right:8px; width:calc(100vw - 16px); max-height:68vh; } .fib-duty-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   </style>
 
-  <script src="/js/cloud-api.js?v=84.1" defer></script>
+  <script src="/js/cloud-api.js?v=86" defer></script>
 <script src="/js/assistant-chat-v83.js?v=85" defer></script>
 <script src="/js/document-policy-v85.js?v=85" defer></script>
 <link rel="stylesheet" href="/document-policy-v85.css?v=85">
 <link rel="stylesheet" href="/lspd-v83.css?v=83">
-<script src="/js/personnel-assistant-v81.js?v=81" defer></script>
+<link rel="stylesheet" href="/rank-passports-v87.css?v=87">
+<script src="/js/rank-passport-cards-v87.js?v=87" defer></script>
+<script src="/js/personnel-assistant-v81.js?v=87" defer></script>
 <link rel="stylesheet" href="/lspd-personnel-assistant.css?v=81">
 <script src="/js/mdt-rich-text.js?v=73" defer></script>
 <link rel="stylesheet" href="/lspd-design.css?v=78">
@@ -3165,7 +3167,7 @@
 
 
       <div class="sidebar-user">
-        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v85</div>
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v87</div>
 
         <div
           class="user-card"
@@ -3825,7 +3827,7 @@ const NAVIGATION = [
         "permission": "academy.view",
         "file": "Page_Academy"
       },
-      {"id":"academy-pass","title":"Ausbildungspass","permission":"academy.view","file":"Page_AcademyPass"},
+      {"id":"academy-pass","title":"Ausbildungspässe","permission":"academy.view","file":"Page_AcademyPass"},
       {
         "id": "academy-documents",
         "title": "Schulungsunterlagen",
@@ -4742,6 +4744,14 @@ const NAVIGATION = [
        BUILD SIDEBAR
        ===================================================== */
 
+    window.LSPDNavigation86 = {
+      items: () => NAVIGATION.flatMap(group => group.items.filter(canAccessNavigation).map(item => ({id:item.id,title:item.id==='academy'?'Police Academy':item.title,section:group.section}))),
+      user: () => window.__fibSessionReady ? String(currentUser?.id || '') : '',
+      page: () => currentPage,
+      go: page => navigateTo(page),
+      icon: page => navIcon(page),
+      loaded: () => !pageLoadInProgress
+    };
     function buildSidebar() {
 
       const nav =
@@ -8182,6 +8192,8 @@ const NAVIGATION = [
   <div class="guide-footer"><p>Du kannst die Anleitung jederzeit über das Fragezeichen neben dem Seitentitel erneut öffnen.</p><button type="button" id="lspdGuideDone">Verstanden</button></div>
 </dialog>
 <script src="/js/page-guide.js?v=84.1" defer></script>
+<link rel="stylesheet" href="/lspd-quick-access.css?v=86">
+<script src="/js/quick-access-v86.js?v=86" defer></script>
 </body>
 
 </html>

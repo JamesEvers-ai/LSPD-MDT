@@ -1549,7 +1549,7 @@
        MODAL RENDER
     ====================================================== */
 
-    function canViewAcademyPass82(){return canManageBadges74()||(typeof hasPermission==='function'&&hasPermission('academy.view')&&String(state.selectedAgent?.id||'')===String(typeof currentUser!=='undefined'?currentUser?.id||'':''));}
+    function canViewAcademyPass82(){return canManageBadges74()||(typeof hasPermission==='function'&&hasPermission('academy.view')&&(hasPermission('academy.manage')||String(state.selectedAgent?.id||'')===String(typeof currentUser!=='undefined'?currentUser?.id||'':'')));}
     function canManageBadges74(){return typeof isMaster!=="undefined" && isMaster===true;}
 
     async function loadBadgePanel74(panel, uid){
@@ -1701,8 +1701,8 @@
             "trainings"
         ) {
 
-            body.innerHTML =
-                renderTrainingsTab();
+            body.innerHTML = renderTrainingsTab();
+            const el=body.querySelector("#agentAcademy87");if(el)window.LSPDRankPassports87?.mount(el,{uid:String(agent.id||agent.userId||""),token:getAgentsSessionToken()});
 
         }
         else if (
@@ -1721,15 +1721,6 @@
             body.innerHTML=renderTabs("duty64")+'<div class="agents-form"><div class="agents-section"><div class="agents-section-title">Dienstzeiten</div><div id="agentDuty64">Dienstzeiten werden geladen …</div></div></div>';
             const el=body.querySelector('#agentDuty64'),uid=String(agent.id||agent.userId||'');
             window.runServer('getDutyHistory',sessionStorage.getItem('fib_mdt_session')||'',{userId:uid}).then(d=>{if(!el.isConnected)return;const hours=s=>{const m=Math.floor(Math.max(0,Number(s)||0)/60);return Math.floor(m/60)+' h '+m%60+' min';};el.innerHTML='<p><strong>Diese Woche:</strong> '+hours(d.totals.weekSeconds)+' · <strong>Dieser Monat:</strong> '+hours(d.totals.monthSeconds)+'</p><p>Letzte '+d.items.length+' Dienste</p>'+d.items.map(r=>'<p>'+escapeHtml(new Date(r.started_at).toLocaleString('de-AT'))+' – '+(r.ended_at?escapeHtml(new Date(r.ended_at).toLocaleString('de-AT')):'Im Dienst')+(r.estimated_start?' (ab Migration)':'')+'</p>').join('');}).catch(e=>{if(el.isConnected)el.textContent=e.message||'Dienstzeiten nicht verfügbar.';});
-        }
-        else if (state.modalTab === "academy82" && canViewAcademyPass82()) {
-            body.innerHTML=renderTabs("academy82")+'<div class="agents-form"><div class="agents-section"><div class="agents-section-title">Ausbildungspass</div><div id="agentAcademy82">Ausbildungspässe werden geladen …</div></div></div>';
-            const el=body.querySelector('#agentAcademy82'),uid=String(agent.id||agent.userId||'');
-            window.runServer('academyPassList',getAgentsSessionToken(),{mode:canManageBadges74()?'manage':'learn',userId:uid}).then(d=>{
-                if(!el.isConnected)return;const items=(d.items||[]).filter(p=>String(p.user_id)===uid);
-                el.innerHTML=items.length?items.map(p=>'<p><strong>'+escapeHtml(p.title)+'</strong> · '+p.completed+' / '+p.total+' abgeschlossen · FTO: '+escapeHtml(p.fto_name||'Nicht zugewiesen')+'</p>').join(''):'<p>Kein Ausbildungspass vorhanden.</p>';
-                const link=document.createElement('button');link.type='button';link.className='agents-button';link.textContent='Zur Ausbildungsverwaltung';link.onclick=()=>{window.FIB_MDT_MODAL?.close?.();document.querySelector('.nav-item[data-page="academy-pass"]')?.click();};el.append(link);
-            }).catch(e=>{if(el.isConnected)el.textContent=e.message||'Ausbildungspass nicht verfügbar.';});
         }
         else if (state.modalTab === "assistant81" && canManageBadges74()) {
             body.innerHTML=renderTabs("assistant81")+'<div class="agents-form" id="personnelAssistant81"></div>';
@@ -1836,7 +1827,7 @@
                     "
                     data-personnel-tab="trainings"
                 >
-                    Schulungen
+                    Ausbildung & Schulungen
                 </button>
 
 
@@ -1860,7 +1851,6 @@
 
                 <button type="button" class="agents-personnel-tab ${activeTab === "history" ? "active" : ""}" data-personnel-tab="history">Historie</button>
 
-                ${canViewAcademyPass82()?`<button type="button" class="agents-personnel-tab ${activeTab === "academy82" ? "active" : ""}" data-personnel-tab="academy82">Ausbildungspass</button>`:""}
                 ${canManageBadges74() && state.selectedAgent?.active!==false && String(state.selectedAgent?.id||'')!==String(typeof currentUser!=="undefined"?currentUser?.id||'':'')?`<button type="button" class="agents-personnel-tab ${activeTab === "assistant81" ? "active" : ""}" data-personnel-tab="assistant81">Personalassistent</button>`:""}
                 ${canManageBadges74()?`<button type="button" class="agents-personnel-tab ${activeTab === "badge74" ? "active" : ""}" data-personnel-tab="badge74">Dienstnummern</button>`:""}
                 ${canViewSelectedDuty64() ? `<button type="button" class="agents-personnel-tab ${activeTab === "duty64" ? "active" : ""}" data-personnel-tab="duty64">Dienstzeiten</button>` : ""}
@@ -2858,6 +2848,8 @@
 
 
             <div class="agents-form">
+                ${canViewAcademyPass82()?'<div class="agents-section"><div class="agents-section-title">Rangbezogene Ausbildungspässe</div><div id="agentAcademy87">Wird geladen …</div></div>':''}
+
 
                 ${
                     canEditOfficers()

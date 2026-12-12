@@ -115,6 +115,8 @@ html body #pageContainer #lspdRegulations{padding:20px 24px 40px!important}html 
  }
  $('regAckActions').addEventListener('click',e=>policy?.handle(e,documentRow,'regulation',()=>loadRead(selectedId,{force:true}),showError));
  $('regList').addEventListener('click',e=>{const b=e.target.closest('[data-reg-read]');if(b&&rows[Number(b.dataset.regRead)])loadRead(rows[Number(b.dataset.regRead)].id);});$('regNew').onclick=()=>edit();$('regRefresh').onclick=()=>list({force:true});$('regEditButton').onclick=()=>{if(documentRow)edit(documentRow);};$('regHistoryButton').onclick=()=>{if(documentRow)history(documentRow.id,0);};$('regFilter').onchange=()=>{offset=0;list();};$('regSearch').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(()=>{if(alive()){offset=0;list();}},450);};$('regSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();offset=0;list();}};$('regPrev').onclick=()=>{offset=Math.max(0,offset-50);list();};$('regNext').onclick=()=>{offset+=50;list();};
- window.__fibPageLifecycle?.addCleanup?.(()=>{clearTimeout(debounce);++request;++readGeneration;++modalGeneration;pending.clear();});list();
+ function quickTarget(){const t=window.LSPDQuick86?.takeTarget('regulations');if(!t)return false;offset=0;$('regSearch').value=String(t.filter||t.title||'').slice(0,100);$('regFilter').value='';list({force:true,selectId:t.id});return true;}
+ window.__fibPageLifecycle?.on?.(window,'lspd:quick-target',quickTarget);
+ window.__fibPageLifecycle?.addCleanup?.(()=>{clearTimeout(debounce);++request;++readGeneration;++modalGeneration;pending.clear();});if(!quickTarget())list();
 })();
 </script>

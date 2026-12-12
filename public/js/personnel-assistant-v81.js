@@ -21,6 +21,7 @@
    const defaultRank=hire?(ranks.find(r=>r.name==='Rookie')?.id||''):promotion?'':current?.id;
    panel.innerHTML=`<div class="pa81"><header><small>PERSONALVERWALTUNG · MASTER</small><h3 style="color:#fff!important">${title} · ${esc(d.name)}</h3><p>${esc(current?.name||'Noch kein Dienstgrad')} · ${esc(p.service_number||'Keine Dienstnummer')} · ${esc(p.department||'Keine Abteilung')}</p></header>
    ${hire?'':`<nav aria-label="Personalvorgang"><button type="button" data-op="promotion" aria-pressed="${promotion}">Beförderung</button><button type="button" data-op="transfer" aria-pressed="${!promotion}">Versetzung</button>${onTerminate?'<button type="button" data-op="termination">Austritt / Kündigung</button>':''}</nav>`}
+   ${promotion?'<details class="pa81-note" id="promotionRankPass87"><summary>Ausbildungsstand vor Beförderung</summary><div></div></details>':''}
    ${d.onDuty?'<div class="pa81-note">Mitarbeiter ist im Dienst. Bitte vor der Durchführung außer Dienst setzen und den Assistenten erneut öffnen.</div>':''}
    <form><div class="pa81-grid">
    ${field(hire?'Einstellungsrang':promotion?'Neuer Dienstgrad':'Dienstgrad (unverändert)',select('rankId',[...((hire||promotion)?[{value:'',label:'Bitte Dienstgrad auswählen'}]:[]),...ranks.map(r=>({value:r.id,label:r.name}))],defaultRank))}
@@ -35,6 +36,7 @@
    <label class="pa81-confirm"><input type="checkbox" required name="confirm"> Ich habe die Angaben geprüft und möchte den Vorgang verbindlich ausführen.</label>
    <button class="pa81-primary" type="submit" ${d.onDuty||!ranks.length?'disabled':''}>${title} verbindlich durchführen</button><p role="status" class="pa81-message"></p></form></div>`;
    panel.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>b.dataset.op==='termination'?onTerminate?.():draw(b.dataset.op));
+   const passes=panel.querySelector('#promotionRankPass87');if(passes)passes.addEventListener('toggle',()=>{if(passes.open&&!passes.dataset.loaded){passes.dataset.loaded='1';window.LSPDRankPassports87?.mount(passes.querySelector('div'),{uid,token});}});
    const form=panel.querySelector('form'),submit=form.querySelector('button[type=submit]'),msg=form.querySelector('.pa81-message');let busy=false;
    if(!promotion&&!hire&&current)form.elements.rankId.value=String(current.id);
    form.onsubmit=async ev=>{ev.preventDefault();if(busy||!form.reportValidity())return;
