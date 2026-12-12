@@ -1,6 +1,7 @@
 import {db,config,json} from "./supabase.js";
 import {bearer,rankRows} from "./auth.js";
 import {text,id,authz,recordError,effectivePermission} from "./api-access.js";
+import {provisionRankPasses} from "./rank-passports-v87.js";
 const bad=(message,status=400)=>json({success:false,message},status);
 export function academyDepartmentHas(env,au,permission){
  if(au.master)return true;
@@ -99,7 +100,7 @@ export async function academyDispatch(method,args,env,token){
    else if(q.type==="true_false"){if(!["true","false"].includes(String(a)))throw recordError(`Frage ${i+1}: Antwort fehlt.`,400);if(String(a)===String(q.correctAnswer))correct++;}
    else{if(a===null||a===""||!valid(Number(a)))throw recordError(`Frage ${i+1}: Antwort fehlt.`,400);if(Number(a)===Number(q.correctAnswer))correct++;}
   });
-  const score=Math.round(correct/qs.length*100),passed=score>=Number(test.passing_score||70);await db(env,"academy_attempts",{method:"POST",body:{id:id("ACA"),test_id:test.id,user_id:au.user.id,user_name:au.user.name,score,passed,answers,submitted_at:new Date().toISOString()},prefer:"return=minimal"});return {success:true,score,passed,correct,total:qs.length};
+  const score=Math.round(correct/qs.length*100),passed=score>=Number(test.passing_score||70);if(passed)await provisionRankPasses(env,ranks,au.user);await db(env,"academy_attempts",{method:"POST",body:{id:id("ACA"),test_id:test.id,user_id:au.user.id,user_name:au.user.name,score,passed,answers,submitted_at:new Date().toISOString()},prefer:"return=minimal"});return {success:true,score,passed,correct,total:qs.length};
  }
 }
 

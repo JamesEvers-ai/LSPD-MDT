@@ -1,3 +1,4 @@
+import {searchMDT} from "../_lib/global-search.js";
 import {documentDispatch,audienceContext,visibleDocuments,documentAcknowledgements,normalizeDistribution,filterDocumentNotices,distributionColumns} from "../_lib/document-distribution.js";
 import {commandDispatch} from "../_lib/command-center.js";
 import {aiDispatch} from "../_lib/ai-assistant.js";
@@ -813,6 +814,7 @@ function boloFields(d){
  return result;
 }
 async function dispatchCore(method,args,env,token){
+ if(method==="getGlobalSearch")return searchMDT(env,token,args[1],visibleRecordTypes);
  if(/classif(?:ication|ied)/i.test(method))throw Object.assign(new Error("Diese Funktion gehört nicht zum LSPD MDT."),{status:404});
  const command=await commandDispatch(method,args,env,token);if(command!==undefined)return command;
  const ai=await aiDispatch(method,args,env,token);if(ai!==undefined)return ai;
