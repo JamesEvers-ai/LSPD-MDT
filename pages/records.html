@@ -1,0 +1,1255 @@
+<style>
+/* v50: scoped records workspace and the existing global modal. */
+html body #pageContainer #fibRecordsPage{display:grid!important;gap:14px!important;font:14px/1.45 Inter,"Segoe UI",Arial,sans-serif!important;color:var(--l89-fg-d8e3ee,#233f59)!important;min-width:0!important;}
+#fibRecordsPage *,#fibGlobalModalOverlay.fib-modal-records-mode *{box-sizing:border-box;}
+html body #pageContainer #fibRecordsPage .records-header{padding:20px 24px!important;min-height:110px!important;background:linear-gradient(112deg,#102b4b,#1d557e)!important;border-left:4px solid #e5c431!important;border-radius:12px!important;}
+html body #pageContainer #fibRecordsPage .records-title{color:#fff!important;font-size:26px!important;line-height:1.2!important;}
+html body #pageContainer #fibRecordsPage .records-eyebrow{color:var(--l89-fg-efe1b3,#f0d477)!important;font-size:11px!important;letter-spacing:.13em!important;}
+html body #pageContainer #fibRecordsPage .records-description{color:#e3edf8!important;font-size:13px!important;}
+html body #pageContainer #fibRecordsPage .records-tabs{padding:5px!important;gap:5px!important;border:1px solid var(--l89-line-415263,#d5e0eb)!important;border-radius:10px!important;background:var(--l89-bg-171d22,#f4f7fa)!important;display:flex!important;overflow-x:auto!important;}
+html body #pageContainer #fibRecordsPage .records-tab{font:700 13px/1.4 Inter,"Segoe UI",Arial,sans-serif!important;min-height:38px!important;padding:8px 14px!important;border-radius:7px!important;white-space:nowrap!important;color:var(--l89-fg-b1c1d2,#4b6580)!important;cursor:pointer;}
+html body #pageContainer #fibRecordsPage .records-tab.active{background:var(--l89-bg-14202b,#e3effa)!important;color:var(--l89-fg-d3e4f3,#184f7f)!important;border-color:var(--l89-line-3d566d,#b5cee5)!important;box-shadow:none!important;}
+html body #pageContainer #fibRecordsPage .records-toolbar{padding:13px 15px!important;gap:16px!important;background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-425261,#d8e2eb)!important;border-radius:10px!important;display:flex!important;justify-content:space-between!important;align-items:center!important;flex-wrap:wrap!important;}
+html body #pageContainer #fibRecordsPage .records-toolbar-title{font-size:16px!important;color:var(--l89-fg-d5e4f1,#193e60)!important;font-weight:800!important;}
+html body #pageContainer #fibRecordsPage .records-toolbar-description{font-size:12px!important;color:var(--l89-fg-b5c1cf,#63788e)!important;}
+html body #pageContainer #fibRecordsPage .records-toolbar-right{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;flex:0 1 540px!important;flex-wrap:wrap!important;}
+html body #pageContainer #fibRecordsPage .records-search{min-width:180px!important;flex:1 1 240px!important;font-size:13px!important;min-height:39px!important;}
+html body #pageContainer #fibRecordsPage .records-table-card{background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-415263,#d5e0eb)!important;border-radius:10px!important;overflow:hidden!important;box-shadow:0 3px 12px #18395b09!important;}
+#fibRecordsPage .records-table-wrap{overflow:auto;width:100%;max-width:100%;}
+html body #pageContainer #fibRecordsPage .records-table{width:100%!important;min-width:850px!important;table-layout:fixed!important;font-size:13px!important;border-spacing:0!important;}
+#fibRecordsPage .records-table th:nth-child(1){width:15%;}#fibRecordsPage .records-table th:nth-child(2){width:29%;}#fibRecordsPage .records-table th:nth-child(3){width:17%;}#fibRecordsPage .records-table th:nth-child(4){width:12%;}#fibRecordsPage .records-table th:nth-child(5){width:13%;}#fibRecordsPage .records-table th:nth-child(6){width:14%;}
+html body #pageContainer #fibRecordsPage .records-table th{padding:12px 10px!important;background:var(--l89-bg-171e25,#eef3f8)!important;color:var(--l89-fg-dbe3eb,#415e78)!important;font-size:11px!important;font-weight:800!important;white-space:normal!important;text-transform:uppercase!important;letter-spacing:.04em!important;}
+html body #pageContainer #fibRecordsPage .records-table td{padding:12px 10px!important;color:var(--l89-fg-dae3ec,#314b63)!important;font-size:13px!important;vertical-align:middle!important;border-bottom:1px solid var(--l89-line-42505f,#e1e8ef)!important;overflow-wrap:anywhere!important;background:var(--l89-bg-141a22,#fff)!important;}
+html body #pageContainer #fibRecordsPage .records-table tbody tr:hover td{background:var(--l89-bg-141b23,#f5f9fd)!important;}
+html body #pageContainer #fibRecordsPage .records-case-number{font-size:13px!important;color:var(--l89-fg-d3e5f3,#1b5b8c)!important;font-weight:800!important;font-variant-numeric:tabular-nums!important;}
+#fibRecordsPage .records-title-link{border:0;background:transparent;color:var(--l89-fg-d5e4f1,#193e60);font:750 14px/1.4 Inter,"Segoe UI",Arial,sans-serif;text-align:left;padding:0;cursor:pointer;white-space:normal;overflow-wrap:anywhere;}#fibRecordsPage .records-title-link:hover{text-decoration:underline;color:var(--l89-fg-a2c6e2,#276ea6);}
+html body #pageContainer #fibRecordsPage .records-secondary{color:var(--l89-fg-b4c2cf,#5d7287)!important;font-size:12px!important;line-height:1.4!important;margin-top:3px!important;white-space:normal!important;}
+#fibRecordsPage .records-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}#fibRecordsPage .records-subject{font-weight:650;}#fibRecordsPage .records-classification.doc,#fibRecordsPage .records-classification.director{color:var(--l89-fg-f3e8d3,#8a6218)!important;}#fibRecordsPage .records-updated{font-variant-numeric:tabular-nums;}
+html body #pageContainer #fibRecordsPage .records-type-badge,html body #pageContainer #fibRecordsPage .records-status-badge{font-size:12px!important;font-weight:750!important;white-space:normal!important;line-height:1.4!important;display:inline-flex!important;padding:4px 7px!important;border-radius:6px!important;}
+html body #pageContainer #fibRecordsPage .records-actions{display:flex!important;justify-content:flex-end!important;flex-wrap:wrap!important;gap:5px!important;}
+html body #pageContainer #fibRecordsPage .records-button,#fibGlobalModalOverlay.fib-modal-records-mode .records-button{font:700 13px/1.3 Inter,"Segoe UI",Arial,sans-serif!important;min-height:35px!important;border-radius:7px!important;padding:6px 11px!important;background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-425564,#c9d8e5)!important;color:var(--l89-fg-d7e4ef,#254d70)!important;cursor:pointer!important;white-space:nowrap!important;}
+html body #pageContainer #fibRecordsPage .records-button.primary{background:#2c71a9!important;color:#fff!important;border-color:#2c71a9!important;}html body #pageContainer #fibRecordsPage .records-button.small{min-height:32px!important;font-size:12px!important;padding:5px 8px!important;}
+html body #pageContainer #fibRecordsPage .records-button:hover,#fibGlobalModalOverlay.fib-modal-records-mode .records-button:hover{background:var(--l89-bg-142028,#eaf3fa)!important;color:var(--l89-fg-d4e4f2,#163b5d)!important;}html body #pageContainer #fibRecordsPage .records-button:disabled{opacity:.45!important;cursor:default!important;}
+#fibRecordsPage .records-page-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:11px 15px;background:var(--l89-bg-141b23,#f8fafc);border-top:1px solid var(--l89-line-415361,#dbe5ed);color:var(--l89-fg-b3c2d0,#5a7289);font-size:13px;}#fibRecordsPage .records-page-footer>div{display:flex;gap:7px;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal{width:min(980px,calc(100vw - 28px))!important;max-width:980px!important;border-radius:13px!important;background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-415163,#d4dfeb)!important;color:var(--l89-fg-d8e3ee,#203b55)!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-header{background:linear-gradient(112deg,#102b4b,#1d557e)!important;border-bottom:1px solid #204b71!important;padding:16px 21px!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-title{color:white!important;font-size:18px!important;font-weight:800!important;}#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-subtitle{color:#e1edf8!important;font-size:12px!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-close{color:#fff!important;border-color:var(--l89-line-4c5d6b,#8ba8c0)!important;background:#2d577b!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-body{background:var(--l89-bg-161c23,#f3f6fa)!important;padding:18px 22px!important;color:var(--l89-fg-d8e3ee,#213b55)!important;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-footer{background:var(--l89-bg-141a22,#fff)!important;border-top:1px solid var(--l89-line-415161,#dbe4ed)!important;gap:8px!important;flex-wrap:wrap!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .fib-modal-button{min-height:36px!important;font-size:13px!important;border-radius:7px!important;}#fibGlobalModalOverlay.fib-modal-records-mode .fib-modal-button.primary{background:#2c71a9!important;color:white!important;border-color:#2c71a9!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-button.danger{background:var(--l89-bg-141b24,#fff2f2)!important;color:var(--l89-fg-dca8a8,#a23a3a)!important;border-color:var(--l89-line-684141,#e3bdbd)!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-form-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px 16px!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-form-group{min-width:0;display:grid;gap:5px;}#fibGlobalModalOverlay.fib-modal-records-mode .records-form-group.full{grid-column:1/-1;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-form-label{font-size:13px!important;color:var(--l89-fg-d9e4ed,#34546f)!important;font-weight:750!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode :is(.records-form-input,.records-form-select,.records-form-textarea){width:100%;font:14px/1.5 Inter,"Segoe UI",Arial,sans-serif!important;color:var(--l89-fg-d8e3ee,#213b55)!important;border:1px solid var(--l89-line-425464,#cddbe7)!important;border-radius:7px!important;background:var(--l89-bg-141a22,#fff)!important;padding:9px 11px!important;min-height:39px!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-form-input[readonly]{background:var(--l89-bg-181f26,#eaf0f6)!important;color:var(--l89-fg-b2c2d2,#4c657d)!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-form-textarea{min-height:220px!important;resize:vertical!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-security-panel{background:var(--l89-bg-141f29,#e8f1fa)!important;border:1px solid var(--l89-line-3f5567,#c7d9e8)!important;border-left:3px solid #3676ac!important;border-radius:8px!important;padding:11px 13px!important;color:var(--l89-fg-d6e4f0,#224b70)!important;margin-bottom:12px!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-security-panel.secure{background:var(--l89-bg-2a2413,#fff8e4)!important;border-color:var(--l89-line-7b6b3a,#e0c779)!important;border-left-color:#b88a22!important;color:var(--l89-fg-f3e9d3,#785b18)!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-security-panel-title{font-size:14px!important;font-weight:800!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-security-panel-text{font-size:12px!important;color:inherit!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-meta{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;margin-bottom:12px!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-meta-card{min-width:0!important;background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-415362,#d8e3ec)!important;border-radius:8px!important;padding:10px!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-meta-label{font-size:12px!important;color:var(--l89-fg-b4c2d0,#617990)!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-meta-value{font-size:13px!important;font-weight:700!important;color:var(--l89-fg-d5e4f1,#193e60)!important;overflow-wrap:anywhere!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-section{background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-415362,#d8e3ec)!important;border-radius:8px!important;padding:13px 15px!important;margin:10px 0!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-section-title{font-size:14px!important;font-weight:800!important;color:var(--l89-fg-d5e4f1,#193e60)!important;margin-bottom:7px!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-content,#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-preview{font-size:14px!important;line-height:1.6!important;color:var(--l89-fg-d9e3ed,#2a445d)!important;overflow-wrap:anywhere;white-space:pre-wrap;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-toolbar button{min-height:33px!important;font-size:13px!important;border-color:var(--l89-line-425464,#cddbe7)!important;color:var(--l89-fg-d7e4ef,#244b6c)!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-preview{padding:12px!important;background:var(--l89-bg-141a22,#fff)!important;border-color:var(--l89-line-425464,#cddbe7)!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-preview-label{font-size:12px!important;color:var(--l89-fg-b3c3d1,#59748c)!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-share-controls,#fibGlobalModalOverlay.fib-modal-records-mode #recordShareOutput{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}#fibGlobalModalOverlay.fib-modal-records-mode .records-share-controls select{max-width:200px;}#fibGlobalModalOverlay.fib-modal-records-mode .records-share-note{color:var(--l89-fg-b5c3cf,#657c90);margin:0 0 9px;font-size:13px;}#recordShareOutput:not(:empty),#recordShareList:not(:empty){margin-top:10px;}#recordShareOutput input{flex:1;min-width:200px;}#fibGlobalModalOverlay.fib-modal-records-mode .records-share-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--l89-line-42505f,#e0e7ef);}#fibGlobalModalOverlay.fib-modal-records-mode .records-share-row:last-child{border-bottom:0;}#fibGlobalModalOverlay.fib-modal-records-mode .records-share-row .records-secondary{font-size:12px!important;color:var(--l89-fg-b3c3d1,#58738a)!important;}
+@media(max-width:720px){#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-form-grid{grid-template-columns:1fr!important;}#fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-body{padding:14px!important;}}
+
+html body #pageContainer #fibRecordsPage .records-secondary{background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;}
+html body #pageContainer #fibRecordsPage .records-table td{padding:10px!important;}
+html body #pageContainer #fibRecordsPage .records-toolbar-right{display:grid!important;grid-template-columns:minmax(200px,1fr) minmax(155px,190px)!important;}
+html body #pageContainer #fibRecordsPage .records-toolbar-right .fib-ui-select{width:100%!important;min-width:0!important;}
+html body #pageContainer #fibRecordsPage .records-search{width:100%!important;min-width:0!important;padding:9px 11px!important;}
+html body #pageContainer #fibRecordsPage .records-status-badge.active,#fibGlobalModalOverlay.fib-modal-records-mode .records-status-badge.active{background:var(--l89-bg-19271d,#e5f4e9)!important;color:var(--l89-fg-d8eee2,#276643)!important;border:1px solid var(--l89-line-43644e,#c7e4d1)!important;}
+html body #pageContainer #fibRecordsPage .records-status-badge.progress,#fibGlobalModalOverlay.fib-modal-records-mode .records-status-badge.progress{background:var(--l89-bg-2d2715,#fff3d3)!important;color:var(--l89-fg-f4e9d2,#7a5913)!important;border:1px solid var(--l89-line-776535,#ecd8a1)!important;}
+html body #pageContainer #fibRecordsPage .records-status-badge.closed,#fibGlobalModalOverlay.fib-modal-records-mode .records-status-badge.closed{background:var(--l89-bg-141e2a,#e7f0fa)!important;color:var(--l89-fg-d6e4f0,#295c87)!important;border:1px solid var(--l89-line-3a536b,#c9dcee)!important;}
+html body #pageContainer #fibRecordsPage .records-status-badge.inactive,#fibGlobalModalOverlay.fib-modal-records-mode .records-status-badge.inactive{background:var(--l89-bg-191f24,#edf1f5)!important;color:var(--l89-fg-b5c2ce,#5a6c7d)!important;border:1px solid var(--l89-line-46535e,#d6dfe7)!important;}
+#fibRecordsPage .records-page-footer{border-top:0;border-bottom:1px solid var(--l89-line-415361,#dbe5ed);}
+#fibRecordsPage .records-empty,#fibRecordsPage .records-loading,#fibGlobalModalOverlay .records-loading-modal{text-align:center;padding:30px!important;color:var(--l89-fg-b4c2cf,#5e748a)!important;}
+#fibRecordsPage .records-empty-title{font-size:15px;font-weight:750;color:var(--l89-fg-d7e5ef,#234965);}#fibRecordsPage .records-empty-text{font-size:13px;margin-top:4px;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-editor-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-editor-workspace .records-rich-preview{grid-column:auto!important;min-width:0;max-height:340px;overflow:auto;white-space:normal;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-toolbar{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-toolbar button{min-width:34px;background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-425464,#cddbe7)!important;border-radius:6px!important;padding:5px 8px!important;cursor:pointer!important;box-shadow:none!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-toolbar button:hover{background:var(--l89-bg-141f29,#e8f1fa)!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-preview-label{font-weight:750;letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-detail-meta-value .records-status-badge{padding:3px 7px;border-radius:6px;}
+@media(max-width:750px){html body #pageContainer #fibRecordsPage .records-toolbar-right{grid-template-columns:1fr!important;flex-basis:100%!important;}#fibGlobalModalOverlay.fib-modal-records-mode .records-editor-workspace{grid-template-columns:1fr!important;}}
+
+html body #pageContainer #fibRecordsPage .records-header{margin:0!important;}
+html body #pageContainer #fibRecordsPage .records-tab{background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;}
+html body #pageContainer #fibRecordsPage .records-tab:hover{background:var(--l89-bg-141e27,#edf4fa)!important;border-color:var(--l89-line-405565,#cddde9)!important;}
+html body #pageContainer #fibRecordsPage .records-tab.active{background:var(--l89-bg-14202b,#e3effa)!important;border-color:var(--l89-line-3d566d,#b5cee5)!important;}
+#fibGlobalModalOverlay.fib-modal-records-mode .records-rich-preview{border:1px solid var(--l89-line-425464,#cddbe7)!important;border-radius:7px!important;}
+</style>
+
+<div class="records-page" id="fibRecordsPage">
+  <div class="records-header">
+    <div class="records-header-left">
+      <div class="records-eyebrow">Los Santos Police Department</div>
+      <h1 class="records-title">Akten &amp; Berichte</h1>
+      <p class="records-description">
+        Zentralisierte Verwaltung von Ermittlungsakten, Berichten und besonders geschützten LSPD-Unterlagen.
+      </p>
+    </div>
+
+    <div class="records-header-actions">
+      <button type="button" class="records-button" onclick="recordsLoadCurrent()">Aktualisieren</button>
+      <button
+        type="button"
+        class="records-button primary"
+        id="recordsCreateButton"
+        style="display:none"
+        onclick="recordsOpenCreateModal()"
+      >
+        <i class="fa-solid fa-plus"></i>
+        <span id="recordsCreateButtonLabel">Neue Akte</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="records-tabs" id="recordsTabs"></div>
+
+  <div class="records-toolbar">
+    <div class="records-toolbar-left">
+      <div class="records-toolbar-title" id="recordsToolbarTitle">Ermittlungsakten</div>
+      <div class="records-toolbar-description" id="recordsToolbarDescription">
+        Ermittlungsakten mit entsprechender Berechtigung.
+      </div>
+    </div>
+
+    <div class="records-toolbar-right">
+      <input
+        id="recordsSearch"
+        class="records-search"
+        type="search"
+        maxlength="100"
+        placeholder="Aktenzeichen, Titel oder Betreff …" aria-label="Akten suchen"
+        autocomplete="off"
+        oninput="recordsSearchChanged(this.value)"
+      >
+
+      <select
+        id="recordsStatus" aria-label="Status filtern"
+        class="records-select"
+        onchange="recordsStatusChanged(this.value)"
+      ></select>
+    </div>
+  </div>
+
+  <div class="records-table-card">
+    <div class="records-page-footer"><span id="recordsResultCount" aria-live="polite">Akten werden geladen …</span><div><button type="button" class="records-button" id="recordsPrevPage" disabled>‹ Zurück</button><button type="button" class="records-button" id="recordsNextPage" disabled>Weiter ›</button></div></div>
+    <div class="records-table-wrap">
+      <table class="records-table">
+        <thead>
+          <tr>
+            <th>Aktenzeichen</th>
+            <th>Vorgang / Betreff</th>
+            <th>Aktenart / Schutzstufe</th>
+            <th>Status</th>
+            <th>Aktualisiert</th>
+            <th style="text-align:right">Aktionen</th>
+          </tr>
+        </thead>
+        <tbody id="recordsTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+
+<script>
+(function () {
+  "use strict";
+
+  const previous = window.__FIB_MDT_RECORDS__;
+
+  if (previous && typeof previous.cleanup === "function") {
+    try { previous.cleanup(); } catch (error) {}
+  }
+
+  const TYPES = {
+    investigation: {
+      label: "Ermittlungsakten",
+      shortLabel: "Ermittlungsakte",
+      description: "Laufende und abgeschlossene Ermittlungsverfahren.",
+      classification: "Intern",
+      view: "records.investigations.view",
+      create: "records.investigations.create",
+      edit: "records.investigations.edit",
+      secure: false,
+      icon: "fa-folder-open"
+    },
+    report: {
+      label: "Berichte",
+      shortLabel: "Bericht",
+      description: "Dienstliche Berichte und dokumentierte Vorgänge.",
+      classification: "Intern",
+      view: "records.reports.view",
+      create: "records.reports.create",
+      edit: "records.reports.edit",
+      secure: false,
+      icon: "fa-file-lines"
+    },
+    ia: {
+      label: "IA-Akten",
+      shortLabel: "IA-Akte",
+      description: "Besonders geschützte Akten der Internal Affairs Division.",
+      classification: "Geschützt – Internal Affairs",
+      view: "records.ia.view",
+      create: "records.ia.create",
+      edit: "records.ia.edit",
+      secure: true,
+      icon: "fa-shield-halved"
+    },
+    highcommand: {
+      label: "High Command Akten",
+      shortLabel: "High Command Akte",
+      description: "Besonders geschützte Akten des High Command.",
+      classification: "Streng vertraulich – High Command",
+      view: "records.highcommand.view",
+      create: "records.highcommand.create",
+      edit: "records.highcommand.edit",
+      secure: true,
+      icon: "fa-user-shield"
+    }
+  };
+
+  const STATUSES = {
+    open: { label: "Offen", className: "active" },
+    in_progress: { label: "In Bearbeitung", className: "progress" },
+    closed: { label: "Abgeschlossen", className: "closed" },
+    archived: { label: "Archiviert", className: "inactive" }
+  };
+
+  const TAB_ORDER = ["investigation", "report", "ia", "highcommand", "archive"];
+  const CACHE_TTL = 12000;
+  const PAGE_SIZE = 50;
+  const root = document.getElementById("fibRecordsPage");
+  if (!root) return;
+  const life = window.__fibPageLifecycle;
+
+  const state = {
+    initialized: false,
+    currentTab: "investigation",
+    currentStatus: "all",
+    search: "",
+    page: 0,
+    hasNext: false,
+    pendingKey: null,
+    modalRequestId: 0,
+    alive: true,
+    records: [],
+    recordCache: new Map(),
+    requestId: 0,
+    searchTimer: null,
+    busy: false,
+    modalMode: null,
+    currentRecord: null,
+    modalType: null,
+    eventsBound: false
+  };
+
+  window.__FIB_MDT_RECORDS__ = state;
+
+  function token() {
+    try {
+      if (typeof sessionToken !== "undefined" && sessionToken) return sessionToken;
+    } catch (error) {}
+
+    try {
+      if (window.sessionToken) return window.sessionToken;
+    } catch (error) {}
+
+    try {
+      return sessionStorage.getItem("fib_mdt_session") ||
+        sessionStorage.getItem("lspd_mdt_session") || "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function isMasterAccount() {
+    try {
+      if (typeof isMaster !== "undefined" && isMaster === true) return true;
+    } catch (error) {}
+    return window.isMaster === true;
+  }
+
+  function can(permission) {
+    if (!permission) return false;
+    if (isMasterAccount()) return true;
+
+    try {
+      if (typeof hasPermission === "function") return hasPermission(permission);
+    } catch (error) {}
+
+    try {
+      if (Array.isArray(myPermissions)) return myPermissions.includes(permission);
+    } catch (error) {}
+
+    return false;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  // Separate helper for values inserted into HTML attributes.
+  // Keep it alongside escapeHtml so every records-page renderer can use it.
+  function escapeAttr(value) {
+    return escapeHtml(value).replace(/`/g, "&#096;");
+  }
+
+  function formatRecordText(value) {
+    const lines = escapeHtml(value || "").split(/\r?\n/);
+    let html = "", inList = false;
+    lines.forEach(function(line) {
+      if (/^\s*-\s+/.test(line)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        line = line.replace(/^\s*-\s+/, "");
+        line = line.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+        html += "<li>" + line + "</li>";
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        line = line.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>");
+        html += line ? "<p>" + line + "</p>" : "";
+      }
+    });
+    if (inList) html += "</ul>";
+    return html;
+  }
+
+  function notifyRecords(type, title, message) {
+    try {
+      if (typeof notify === "function") {
+        notify(type, title, message);
+        return;
+      }
+    } catch (error) {}
+
+    if (type === "error") {
+      window.alert(message || title || "Fehler");
+    }
+  }
+
+  function getType(typeId) {
+    return TYPES[String(typeId || "").toLowerCase()] || null;
+  }
+
+  function formatDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return String(value);
+
+    return date.toLocaleString("de-DE", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function getVisibleTabs() {
+    const result = [];
+    if (!can("records.view")) return result;
+
+    Object.keys(TYPES).forEach(function (typeId) {
+      if (can(TYPES[typeId].view)) result.push(typeId);
+    });
+
+    if (isMasterAccount() || result.length) result.push("archive");
+    return result;
+  }
+
+  function getCurrentTypeConfig() {
+    return getType(state.currentTab);
+  }
+
+  function getCreatableTypes() {
+    return Object.keys(TYPES).filter(function (typeId) {
+      return can(TYPES[typeId].view) && can(TYPES[typeId].create);
+    });
+  }
+
+  function buildTabs() {
+    const container = document.getElementById("recordsTabs");
+    if (!container) return;
+
+    const visible = getVisibleTabs();
+
+    if (!visible.length) {
+      container.innerHTML = "";
+      renderEmpty(
+        "Keine Aktenberechtigung",
+        "Für deinen Account wurde keine berechtigte Aktenart gefunden."
+      );
+      return;
+    }
+
+    if (!visible.includes(state.currentTab)) {
+      state.currentTab = visible[0];
+    }
+
+    container.innerHTML = visible.map(function (tabId) {
+      if (tabId === "archive") {
+        return `
+          <button type="button" class="records-tab ${state.currentTab === "archive" ? "active" : ""}"
+            onclick="recordsOpenTab('archive')">
+            <i class="fa-solid fa-box-archive"></i>
+            Archiv
+          </button>
+        `;
+      }
+
+      const type = TYPES[tabId];
+      return `
+        <button type="button" class="records-tab ${state.currentTab === tabId ? "active" : ""}"
+          onclick="recordsOpenTab('${escapeAttr(tabId)}')">
+          <i class="fa-solid ${escapeAttr(type.icon)}"></i>
+          ${escapeHtml(type.label)}
+          ${type.secure ? '<span class="records-tab-secure"><i class="fa-solid fa-lock"></i></span>' : ''}
+        </button>
+      `;
+    }).join("");
+  }
+
+  function updateToolbar() {
+    const title = document.getElementById("recordsToolbarTitle");
+    const description = document.getElementById("recordsToolbarDescription");
+    const status = document.getElementById("recordsStatus");
+
+    if (state.currentTab === "archive") {
+      if (title) title.textContent = "Archiv";
+      if (description) description.textContent = "Archivierte Akten aus allen für deinen Account freigegebenen Bereichen.";
+      if (status) {
+        status.innerHTML = '<option value="archived">Archiviert</option>';
+        status.value = "archived";
+        status.disabled = true;
+      }
+      return;
+    }
+
+    const type = getCurrentTypeConfig();
+    if (title) title.textContent = type?.label || "Akten";
+    if (description) description.textContent = type?.description || "Aktenbereich";
+
+    if (status) {
+      status.disabled = false;
+      status.innerHTML =
+        '<option value="all">Alle aktiven Status</option>' +
+        '<option value="open">Offen</option>' +
+        '<option value="in_progress">In Bearbeitung</option>' +
+        '<option value="closed">Abgeschlossen</option>';
+      status.value = state.currentStatus === "archived" ? "all" : state.currentStatus;
+    }
+  }
+
+  function updateCreateButton() {
+    const button = document.getElementById("recordsCreateButton");
+    const label = document.getElementById("recordsCreateButtonLabel");
+    if (!button) return;
+
+    if (state.currentTab === "archive") {
+      button.style.display = "none";
+      return;
+    }
+
+    const type = getCurrentTypeConfig();
+    const allowed = !!type && can(type.create);
+
+    button.style.display = allowed ? "inline-flex" : "none";
+    if (label) {
+      label.textContent = type ? "+ " + type.shortLabel : "Neue Akte";
+    }
+  }
+
+  function cacheKey() {
+    return JSON.stringify([state.currentTab, state.currentStatus, state.search, state.page, getVisibleTabs()]);
+  }
+
+  function renderLoading() {
+    const body = document.getElementById("recordsTableBody");
+    if (!body) return;
+
+    body.innerHTML = `
+      <tr class="records-loading-row">
+        <td colspan="6">
+          <div class="records-loading">
+            <span class="records-spinner"></span>
+            Akten werden geladen...
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function renderEmpty(title, text) {
+    const body = document.getElementById("recordsTableBody");
+    if (!body) return;
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="6" class="records-empty">
+          <div class="records-empty-icon">
+            <i class="fa-solid fa-folder-open"></i>
+          </div>
+          <div class="records-empty-title">${escapeHtml(title || "Keine Einträge")}</div>
+          <div class="records-empty-text">${escapeHtml(text || "Es wurden keine passenden Einträge gefunden.")}</div>
+        </td>
+      </tr>
+    `;
+  }
+
+  function updatePager(loading=false) {
+    const count=document.getElementById("recordsResultCount"),prev=document.getElementById("recordsPrevPage"),next=document.getElementById("recordsNextPage");
+    if(count)count.textContent=loading?"Akten werden geladen …":state.records.length?`${state.page*PAGE_SIZE+1}–${state.page*PAGE_SIZE+state.records.length} · Seite ${state.page+1}`:"Keine Einträge";
+    if(prev)prev.disabled=loading||state.page===0;
+    if(next)next.disabled=loading||!state.hasNext;
+  }
+  function renderRecords(records) {
+    const body = document.getElementById("recordsTableBody");
+    if (!body) return;
+
+    updatePager();
+    if (!Array.isArray(records) || !records.length) {
+      renderEmpty(
+        "Keine Einträge gefunden",
+        state.currentTab === "archive"
+          ? "Das Archiv enthält in den für deinen Account freigegebenen Bereichen derzeit keine Akten."
+          : "Für die aktuelle Auswahl wurden keine Akten gefunden."
+      );
+      return;
+    }
+
+    body.innerHTML = records.map(function (record) {
+      const type = getType(record.type) || {
+        label: record.type || "Unbekannt",
+        shortLabel: record.type || "Unbekannt",
+        classification: record.classification || "—",
+        edit: ""
+      };
+
+      const status = STATUSES[record.status] || {
+        label: record.status || "Unbekannt",
+        className: "inactive"
+      };
+
+      const editable = can(type.edit) && record.status !== "archived";
+      const secureClass = record.type === "highcommand" ? "director" : record.type === "ia" ? "doc" : "";
+      return `<tr>
+          <td><span class="records-case-number">${escapeHtml(record.case_number || record.caseNumber || "—")}</span></td>
+          <td class="records-title-cell"><button type="button" class="records-title-link" data-record-open="${escapeAttr(record.id)}">${escapeHtml(record.title || "—")}</button>${record.subject?`<div class="records-secondary records-subject">${escapeHtml(record.subject)}</div>`:""}${record.summary?`<div class="records-secondary records-summary">${escapeHtml(record.summary)}</div>`:""}</td>
+          <td><span class="records-type-badge">${escapeHtml(type.shortLabel || type.label)}</span><div class="records-secondary records-classification ${secureClass}">${escapeHtml(record.classification || type.classification || "—")}</div></td>
+          <td><span class="records-status-badge ${escapeAttr(status.className)}">${escapeHtml(status.label)}</span></td>
+          <td><div class="records-updated">${escapeHtml(formatDate(record.updated_at || record.updatedAt))}</div><div class="records-secondary">${escapeHtml(record.updated_by_name||record.created_by_name||"")}</div></td>
+          <td><div class="records-actions"><button type="button" class="records-button small" data-record-open="${escapeAttr(record.id)}">Öffnen</button>${editable?`<button type="button" class="records-button small" data-record-edit="${escapeAttr(record.id)}">Bearbeiten</button>`:""}</div></td>
+        </tr>`;
+    }).join("");
+  }
+
+  function loadCurrent(force=false,background=false) {
+    if(!state.alive||!root.isConnected)return;
+    const currentToken=token();
+    if(!currentToken||!getVisibleTabs().includes(state.currentTab)){state.requestId++;state.pendingKey=null;state.records=[];state.hasNext=false;updatePager();renderEmpty("Kein Zugriff","Für diesen Aktenbereich fehlt die erforderliche Berechtigung.");return;}
+    const key=cacheKey();
+    if(state.pendingKey===key&&!force)return;
+    const requestId=++state.requestId;
+    const cached=state.recordCache.get(key);
+    if(!force&&cached&&Date.now()-cached.timestamp<CACHE_TTL){state.pendingKey=null;state.records=cached.records;state.hasNext=cached.hasNext;renderRecords(state.records);return;}
+    state.pendingKey=key;
+    const requestedPage=state.page;
+    if(!background){state.records=[];state.hasNext=false;renderLoading();updatePager(true);}
+    window.runServer("getRecords",currentToken,state.currentTab,state.currentStatus,state.search,PAGE_SIZE+1,requestedPage*PAGE_SIZE).then(rows=>{
+      if(!state.alive||!root.isConnected||requestId!==state.requestId||key!==cacheKey())return;
+      state.pendingKey=null;
+      const records=Array.isArray(rows)?rows:[];
+      if(!records.length&&state.page>0){state.page--;loadCurrent(true);return;}
+      state.hasNext=records.length>PAGE_SIZE;state.records=records.slice(0,PAGE_SIZE);
+      if(state.recordCache.size>=24)state.recordCache.delete(state.recordCache.keys().next().value);
+      state.recordCache.set(key,{timestamp:Date.now(),records:state.records,hasNext:state.hasNext});
+      renderRecords(state.records);
+    }).catch(error=>{
+      if(!state.alive||!root.isConnected||requestId!==state.requestId)return;
+      state.pendingKey=null;state.records=[];state.hasNext=false;updatePager();renderEmpty("Akten konnten nicht geladen werden",error?.message||"Die Abfrage ist fehlgeschlagen.");
+    });
+  }
+  function changePage(delta){if(state.pendingKey)return;const next=state.page+delta;if(next<0||delta>0&&!state.hasNext)return;state.page=next;loadCurrent(false);}
+
+  function invalidateCache() {
+    state.recordCache.clear();
+  }
+
+  function openTab(tabId) {
+    if (!TAB_ORDER.includes(tabId)) return;
+    if (tabId !== "archive" && !can(TYPES[tabId]?.view)) {
+      notifyRecords("error", "Kein Zugriff", "Du besitzt keine Berechtigung für diesen Aktenbereich.");
+      return;
+    }
+
+    state.currentTab = tabId;
+    state.page = 0;
+    if(state.searchTimer)clearTimeout(state.searchTimer);
+    state.currentStatus = tabId === "archive" ? "archived" : "all";
+    buildTabs();
+    updateToolbar();
+    updateCreateButton();
+    window.FIB_MDT_SELECTS?.refresh?.();
+    loadCurrent(false);
+  }
+
+  function statusChanged(value) {
+    state.currentStatus = String(value || "all");
+    state.page = 0;
+    loadCurrent(false);
+  }
+
+  function searchChanged(value) {
+    state.search = String(value || "").trim().slice(0, 100);
+    state.page = 0;
+    state.requestId++;state.pendingKey=null;state.records=[];state.hasNext=false;updatePager(true);renderLoading();
+
+    if (state.searchTimer) clearTimeout(state.searchTimer);
+    state.searchTimer = life.timeout(function () {
+      loadCurrent(false);
+    }, 260);
+  }
+
+  function getGlobalModal() {
+    return window.FIB_MDT_MODAL || null;
+  }
+
+  function openModal(title, subtitle, bodyHtml, showSave, saveText) {
+    const modal = getGlobalModal();
+    if (!modal) {
+      notifyRecords("error", "Modal nicht verfügbar", "Das globale MDT-Modal konnte nicht initialisiert werden.");
+      return;
+    }
+
+    state.busy = false;
+
+    modal.open({
+      title: title || "Akte",
+      subtitle: subtitle || "",
+      body: bodyHtml || "",
+      saveVisible: !!showSave,
+      saveText: saveText || "Speichern",
+      onSave: saveModal,
+      modalClass: "records",
+      focus: false
+    });
+  }
+
+  function openModalLoading(title, subtitle, message) {
+    const modal = getGlobalModal();
+    if (!modal) return;
+
+    state.busy = false;
+    const requestId=++state.modalRequestId;
+    modal.open({
+      title: title || "Akte",
+      subtitle: subtitle || "",
+      body: `
+        <div class="records-loading-modal" data-record-request="${requestId}">
+          <span class="records-spinner"></span>
+          <span>${escapeHtml(message || "Akte wird geladen...")}</span>
+        </div>
+      `,
+      saveVisible: false,
+      modalClass: "records",
+      focus: false
+    });
+    return requestId;
+  }
+  function modalRequestValid(id){return state.alive&&root.isConnected&&state.modalRequestId===id&&!!document.querySelector(`#fibGlobalModalBody [data-record-request="${id}"]`);}
+
+  function closeModal() {
+    state.modalRequestId++;
+    const modal = getGlobalModal();
+    if (modal) modal.close();
+    state.modalMode = null;
+    state.currentRecord = null;
+    state.modalType = null;
+    state.busy = false;
+  }
+
+  function setBusy(busy, label) {
+    state.busy = !!busy;
+    const save = getGlobalModal()?.getSaveButton();
+    if (!save) return;
+    save.disabled = !!busy;
+    save.textContent = busy ? (label || "Speichern...") : "Speichern";
+  }
+
+  function securityPanel(type) {
+    const secure = !!type.secure;
+    return `
+      <div class="records-security-panel ${secure ? "secure" : ""}">
+        <div class="records-security-panel-title">
+          <i class="fa-solid ${escapeAttr(type.icon)}"></i>
+          ${escapeHtml(type.label)} · ${escapeHtml(type.classification)}
+        </div>
+        <div class="records-security-panel-text">
+          ${escapeHtml(type.description)}
+        </div>
+      </div>
+    `;
+  }
+
+  function statusOptions(selected) {
+    return [
+      ["open", "Offen"],
+      ["in_progress", "In Bearbeitung"],
+      ["closed", "Abgeschlossen"]
+    ].map(function (entry) {
+      return `<option value="${entry[0]}" ${String(selected || "open") === entry[0] ? "selected" : ""}>${entry[1]}</option>`;
+    }).join("");
+  }
+
+  function createForm(defaultTypeId) {
+    const types = getCreatableTypes();
+    if (!types.length) return "";
+
+    const typeId = types.includes(defaultTypeId) ? defaultTypeId : types[0];
+    const type = TYPES[typeId];
+
+    return `
+      <div class="records-form-grid">
+        <div class="records-form-group">
+          <label class="records-form-label">Aktenzeichen</label>
+          <input class="records-form-input" type="text" readonly value="Wird automatisch vergeben">
+        </div>
+
+        <div class="records-form-group">
+          <label class="records-form-label">Aktenart</label>
+          <select id="recordType" class="records-form-select" onchange="recordsPreviewType(this.value)">
+            ${types.map(function (id) {
+              return `<option value="${escapeAttr(id)}" ${id === typeId ? "selected" : ""}>${escapeHtml(TYPES[id].shortLabel)}</option>`;
+            }).join("")}
+          </select>
+        </div>
+
+        <div class="records-form-group full">
+          <div id="recordSecurityPreview">${securityPanel(type)}</div>
+        </div>
+
+        <div class="records-form-group full">
+          <label class="records-form-label">Titel</label>
+          <input id="recordTitle" class="records-form-input" maxlength="160" placeholder="Bezeichnung des Vorgangs">
+        </div>
+
+        <div class="records-form-group">
+          <label class="records-form-label">Betreff</label>
+          <input id="recordSubject" class="records-form-input" maxlength="160" placeholder="Person, Organisation oder Vorgang">
+        </div>
+
+        <div class="records-form-group">
+          <label class="records-form-label">Status</label>
+          <select id="recordStatus" class="records-form-select">${statusOptions("open")}</select>
+        </div>
+
+        <div class="records-form-group full">
+          <label class="records-form-label">Kurzfassung</label>
+          <input id="recordSummary" class="records-form-input" maxlength="500" placeholder="Kurze Zusammenfassung für die Listenansicht">
+        </div>
+
+        <div class="records-form-group full">
+          <label class="records-form-label">Akteninhalt</label>
+          <div class="records-rich-toolbar" aria-label="Textformatierung">
+            <button type="button" data-mdt-format="bold" data-target="recordContent" title="Fett"><strong>B</strong></button>
+            <button type="button" data-mdt-format="italic" data-target="recordContent" title="Kursiv"><em>I</em></button>
+            <button type="button" data-mdt-format="underline" data-target="recordContent" title="Unterstrichen"><u>U</u></button>
+            <button type="button" data-mdt-format="h1" data-target="recordContent">H1</button>
+            <button type="button" data-mdt-format="h2" data-target="recordContent">H2</button>
+            <button type="button" data-mdt-format="h3" data-target="recordContent">H3</button>
+            <button type="button" data-mdt-format="list" data-target="recordContent">• Liste</button>
+            <button type="button" data-mdt-format="table" data-target="recordContent">Tabelle</button>
+          </div>
+          <div class="records-editor-workspace"><textarea maxlength="200000" id="recordContent" class="records-form-textarea" data-mdt-editor placeholder="Vollständiger Akteninhalt..."></textarea>
+          <div class="records-rich-preview" data-record-rich-preview><div class="records-rich-preview-label">Vorschau</div><div class="mdt-rich-content">Der Akteninhalt wird hier formatiert angezeigt.</div></div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function editForm(record) {
+    const type = getType(record.type);
+    if (!type) return "";
+
+    return `
+      ${securityPanel(type)}
+
+      <div class="records-form-grid">
+        <div class="records-form-group">
+          <label class="records-form-label">Aktenzeichen</label>
+          <input class="records-form-input" type="text" readonly value="${escapeAttr(record.case_number || "")}">
+        </div>
+
+        <div class="records-form-group">
+          <label class="records-form-label">Aktenart</label>
+          <input class="records-form-input" type="text" readonly value="${escapeAttr(type.shortLabel)}">
+        </div>
+
+        <div class="records-form-group full">
+          <label class="records-form-label">Titel</label>
+          <input id="recordTitle" class="records-form-input" maxlength="160" value="${escapeAttr(record.title || "")}">
+        </div>
+
+        <div class="records-form-group">
+          <label class="records-form-label">Betreff</label>
+          <input id="recordSubject" class="records-form-input" maxlength="160" value="${escapeAttr(record.subject || "")}">
+        </div>
+
+        <div class="records-form-group">
+          <label class="records-form-label">Status</label>
+          <select id="recordStatus" class="records-form-select">${statusOptions(record.status)}</select>
+        </div>
+
+        <div class="records-form-group full">
+          <label class="records-form-label">Kurzfassung</label>
+          <input id="recordSummary" class="records-form-input" maxlength="500" value="${escapeAttr(record.summary || "")}">
+        </div>
+
+        <div class="records-form-group full">
+          <label class="records-form-label">Akteninhalt</label>
+          <div class="records-rich-toolbar" aria-label="Textformatierung">
+            <button type="button" data-mdt-format="bold" data-target="recordContent" title="Fett"><strong>B</strong></button>
+            <button type="button" data-mdt-format="italic" data-target="recordContent" title="Kursiv"><em>I</em></button>
+            <button type="button" data-mdt-format="underline" data-target="recordContent" title="Unterstrichen"><u>U</u></button>
+            <button type="button" data-mdt-format="h1" data-target="recordContent">H1</button>
+            <button type="button" data-mdt-format="h2" data-target="recordContent">H2</button>
+            <button type="button" data-mdt-format="h3" data-target="recordContent">H3</button>
+            <button type="button" data-mdt-format="list" data-target="recordContent">• Liste</button>
+            <button type="button" data-mdt-format="table" data-target="recordContent">Tabelle</button>
+          </div>
+          <div class="records-editor-workspace"><textarea maxlength="200000" id="recordContent" class="records-form-textarea" data-mdt-editor>${escapeHtml(record.content || "")}</textarea>
+          <div class="records-rich-preview" data-record-rich-preview><div class="records-rich-preview-label">Vorschau</div><div class="mdt-rich-content">${window.MDTRichText ? window.MDTRichText.render(record.content || "") : escapeHtml(record.content || "")}</div></div></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function previewType(typeId) {
+    const container = document.getElementById("recordSecurityPreview");
+    const type = getType(typeId);
+    if (container && type) container.innerHTML = securityPanel(type);
+    state.modalType = typeId;
+  }
+
+  function readForm() {
+    return {
+      type: state.modalType || state.currentRecord?.type || state.currentTab,
+      title: document.getElementById("recordTitle")?.value.trim() || "",
+      subject: document.getElementById("recordSubject")?.value.trim() || "",
+      status: document.getElementById("recordStatus")?.value || "open",
+      summary: document.getElementById("recordSummary")?.value.trim() || "",
+      content: document.getElementById("recordContent")?.value || ""
+    };
+  }
+
+  function openCreateModal() {
+    const creatable = getCreatableTypes();
+    if (!creatable.length) {
+      notifyRecords("error", "Keine Berechtigung", "Du besitzt keine Berechtigung zum Erstellen von Akten.");
+      return;
+    }
+
+    let defaultType = state.currentTab;
+    if (!TYPES[defaultType] || !can(TYPES[defaultType].create)) defaultType = creatable[0];
+
+    state.modalMode = "create";
+    state.currentRecord = null;
+    state.modalType = defaultType;
+
+    openModal(
+      "+ " + TYPES[defaultType].shortLabel,
+      TYPES[defaultType].classification,
+      createForm(defaultType),
+      true,
+      "Erstellen"
+    );
+  }
+
+  function openEditModal(recordId) {
+    const record = state.records.find(function (item) {
+      return String(item.id) === String(recordId);
+    });
+
+    if (!record) {
+      notifyRecords("error", "Akte nicht verfügbar", "Die Akte ist in der aktuellen Liste nicht vorhanden.");
+      return;
+    }
+
+    const type = getType(record.type);
+    if (!type || !can(type.edit)) {
+      notifyRecords("error", "Kein Zugriff", "Du besitzt keine Bearbeitungsberechtigung für diese Aktenart.");
+      return;
+    }
+
+    state.modalMode = "edit";
+    state.currentRecord = record;
+    state.modalType = record.type;
+
+    const detailRequest = openModalLoading(
+      "Akte bearbeiten",
+      (record.case_number || record.caseNumber || "") + " · " + (type.classification || ""),
+      "Akte wird geladen..."
+    );
+
+    CloudApi.run
+      .withSuccessHandler(function (fullRecord) {
+        if(!modalRequestValid(detailRequest))return;
+        if(fullRecord.status==="archived"){renderDetail(fullRecord);return;}
+        state.currentRecord = fullRecord;
+        state.modalType = fullRecord.type;
+
+        openModal(
+          "Akte bearbeiten",
+          (fullRecord.case_number || fullRecord.caseNumber || "") + " · " + (type.classification || ""),
+          editForm(fullRecord),
+          true,
+          "Speichern"
+        );
+      })
+      .withFailureHandler(function (error) {
+        if(!modalRequestValid(detailRequest))return;
+        closeModal();
+        notifyRecords("error", "Akte konnte nicht geöffnet werden", error?.message || "Die Detailansicht konnte nicht geladen werden.");
+      })
+      .getRecord(token(), recordId);
+  }
+
+  function renderDetail(record) {
+    const type = getType(record.type) || {
+      label: record.type || "Unbekannt",
+      shortLabel: record.type || "Unbekannt",
+      classification: record.classification || "—",
+      icon: "fa-folder"
+    };
+    const status = STATUSES[record.status] || { label: record.status || "Unbekannt", className: "inactive" };
+
+    openModal(
+      record.title || type.shortLabel,
+      (record.case_number || record.caseNumber || "") + " · " + type.classification,
+      `
+        ${securityPanel(type)}
+
+        <div class="records-detail-meta">
+          <div class="records-detail-meta-card">
+            <div class="records-detail-meta-label">Aktenzeichen</div>
+            <div class="records-detail-meta-value">${escapeHtml(record.case_number || record.caseNumber || "—")}</div>
+          </div>
+          <div class="records-detail-meta-card">
+            <div class="records-detail-meta-label">Status</div>
+            <div class="records-detail-meta-value"><span class="records-status-badge ${escapeAttr(status.className)}">${escapeHtml(status.label)}</span></div>
+          </div>
+          <div class="records-detail-meta-card">
+            <div class="records-detail-meta-label">Erstellt</div>
+            <div class="records-detail-meta-value">${escapeHtml(formatDate(record.created_at || record.createdAt))}</div>
+          </div>
+          <div class="records-detail-meta-card">
+            <div class="records-detail-meta-label">Aktualisiert</div>
+            <div class="records-detail-meta-value">${escapeHtml(formatDate(record.updated_at || record.updatedAt))}</div>
+          </div>
+        </div>
+
+        <div class="records-detail-section">
+          <div class="records-detail-section-title">Betreff</div>
+          <div class="records-detail-content">${escapeHtml(record.subject || "—")}</div>
+        </div>
+
+        <div class="records-detail-section">
+          <div class="records-detail-section-title">Kurzfassung</div>
+          <div class="records-detail-content">${escapeHtml(record.summary || "Keine Kurzfassung vorhanden.")}</div>
+        </div>
+
+        <div class="records-detail-section">
+          <div class="records-detail-section-title">Akteninhalt</div>
+          <div class="records-detail-content mdt-rich-content">${record.content ? (window.MDTRichText ? window.MDTRichText.render(record.content) : formatRecordText(record.content)) : '<span class="records-detail-empty">Kein Akteninhalt hinterlegt.</span>'}</div>
+        </div>
+
+        ${can(type.edit)?`<div class="records-detail-section records-share-tools">
+          <div class="records-detail-section-title">Externe Freigaben</div>
+          <p class="records-share-note">Jeder mit dem Link kann diese Akte bis zum Ablauf oder Widerruf einsehen.</p>
+          <div class="records-share-controls"><select id="recordShareDuration" class="records-form-select" aria-label="Gültigkeitsdauer"><option value="60">1 Stunde</option><option value="240">4 Stunden</option><option value="1440" selected>24 Stunden</option><option value="4320">3 Tage</option><option value="10080">7 Tage</option></select><button type="button" class="records-button" id="recordShareCreate">Link erstellen</button><button type="button" class="records-button" id="recordShareListButton">Freigaben anzeigen</button></div>
+          <div id="recordShareOutput" aria-live="polite"></div><div id="recordShareList"></div>
+        </div>`:""}
+        <div class="records-detail-section">
+          <div class="records-detail-section-title">Dokumentation</div>
+          <div class="records-detail-content">Erstellt von ${escapeHtml(record.created_by_name || record.createdBy || "Unbekannt")} am ${escapeHtml(formatDate(record.created_at || record.createdAt))}.\nZuletzt bearbeitet von ${escapeHtml(record.updated_by_name || record.updatedBy || "Unbekannt")} am ${escapeHtml(formatDate(record.updated_at || record.updatedAt))}.</div>
+        </div>
+      `,
+      false,
+      ""
+    );
+
+    const modal = getGlobalModal();
+    const footer = modal?.getFooter();
+    if (!footer) return;
+
+    footer.querySelectorAll("[data-fib-modal-custom]").forEach(function (node) {
+      node.remove();
+    });
+
+    const addAction = function (label, className, handler) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "records-button" + (className ? " " + className : "");
+      button.dataset.fibModalCustom = "true";
+      button.textContent = label;
+      button.addEventListener("click", handler);
+      footer.insertBefore(button, footer.lastElementChild || null);
+    };
+
+    const shareCreate=document.getElementById("recordShareCreate"),shareListButton=document.getElementById("recordShareListButton"),shareList=document.getElementById("recordShareList"),shareOutput=document.getElementById("recordShareOutput");
+    async function loadShares(){if(!shareList?.isConnected)return;shareListButton.disabled=true;shareList.textContent="Freigaben werden geladen …";try{const rows=await window.runServer("getRecordShares",token(),record.id);if(!shareList.isConnected)return;shareList.innerHTML=rows.length?rows.map(r=>`<div class="records-share-row"><div><strong>${escapeHtml(r.created_by_name||"Unbekannt")}</strong><div class="records-secondary">Gültig bis ${escapeHtml(formatDate(r.expires_at))} · ${r.revoked_at?"Widerrufen":r.active?"Aktiv":"Abgelaufen"}</div></div>${r.active?`<button type="button" class="records-button small" data-share-revoke="${escapeAttr(r.id)}">Widerrufen</button>`:""}</div>`).join(""):"Keine Freigaben vorhanden.";}catch(e){if(shareList.isConnected)shareList.textContent=e.message||"Freigaben konnten nicht geladen werden.";}finally{if(shareListButton.isConnected)shareListButton.disabled=false;}}
+    if(shareListButton)shareListButton.onclick=loadShares;
+    if(shareList)shareList.addEventListener("click",async e=>{const b=e.target.closest("[data-share-revoke]");if(!b||!window.confirm("Diese externe Freigabe widerrufen?"))return;b.disabled=true;try{await window.runServer("revokeRecordShare",token(),b.dataset.shareRevoke);await loadShares();}catch(e){b.disabled=false;notifyRecords("error","Widerruf fehlgeschlagen",e.message);}});
+    if(shareCreate)shareCreate.onclick=async()=>{if(!window.confirm("Externe Freigabe erstellen? Jeder mit dem Link kann den Inhalt einsehen."))return;shareCreate.disabled=true;try{const result=await window.runServer("createRecordShare",token(),record.id,Number(document.getElementById("recordShareDuration")?.value||1440));if(!shareOutput.isConnected)return;const url=new URL(result.url,document.baseURI).href;shareOutput.replaceChildren();const input=document.createElement("input");input.className="records-form-input";input.readOnly=true;input.value=url;input.setAttribute("aria-label","Externer Freigabelink");input.onclick=()=>input.select();const copy=document.createElement("button");copy.type="button";copy.className="records-button";copy.textContent="Kopieren";copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);copy.textContent="Kopiert";}catch(_){input.focus();input.select();}};shareOutput.append(input,copy);await loadShares();}catch(e){notifyRecords("error","Freigabe fehlgeschlagen",e.message);}finally{if(shareCreate.isConnected)shareCreate.disabled=false;}};
+
+    if (record.status !== "archived" && can(type.edit)) {
+      addAction("Bearbeiten", "", function () {
+        closeModal();
+        openEditModal(record.id);
+      });
+
+      addAction("Archivieren", "", function () {
+        closeModal();
+        archiveRecord(record.id, record.type);
+      });
+    }
+
+    if (isMasterAccount()) {
+      addAction("Löschen", "danger", function () {
+        closeModal();
+        deleteRecord(record.id);
+      });
+    }
+  }
+
+  function openRecord(recordId) {
+    const item = state.records.find(function (record) {
+      return String(record.id) === String(recordId);
+    });
+
+    let detailRequest;
+    if (item) {
+      const type = getType(item.type);
+      detailRequest=openModalLoading(
+        item.title || (type ? type.shortLabel : "Akte"),
+        (item.case_number || item.caseNumber || "") + " · " + (type ? type.classification : ""),
+        "Akte wird geladen..."
+      );
+    } else {
+      detailRequest=openModalLoading("Akte", "", "Akte wird geladen...");
+    }
+
+    CloudApi.run
+      .withSuccessHandler(function (record) {
+        if(!modalRequestValid(detailRequest))return;
+        renderDetail(record);
+      })
+      .withFailureHandler(function (error) {
+        if(!modalRequestValid(detailRequest))return;
+        closeModal();
+        notifyRecords("error", "Akte konnte nicht geöffnet werden", error?.message || "Die Detailansicht konnte nicht geladen werden.");
+      })
+      .getRecord(token(), recordId);
+  }
+
+  function saveModal() {
+    if (state.busy) return false;
+
+    const data = readForm();
+    if(state.modalMode==="edit")data.expectedUpdatedAt=state.currentRecord?.updated_at||"";
+    const formNode=document.getElementById("recordTitle");
+    const sameForm=()=>state.alive&&root.isConnected&&formNode?.isConnected&&document.getElementById("recordTitle")===formNode;
+    if (!data.title) {
+      notifyRecords("error", "Eingabe fehlt", "Bitte einen Titel eingeben.");
+      return false;
+    }
+
+    if (!data.type || !TYPES[data.type]) {
+      notifyRecords("error", "Eingabe fehlt", "Bitte eine gültige Aktenart auswählen.");
+      return false;
+    }
+
+    const type = TYPES[data.type];
+    const requiredPermission = state.modalMode === "create" ? type.create : type.edit;
+    if (!can(requiredPermission)) {
+      notifyRecords("error", "Kein Zugriff", "Du besitzt die erforderliche Berechtigung nicht.");
+      return false;
+    }
+
+    setBusy(true, state.modalMode === "create" ? "Erstellen..." : "Speichern...");
+
+    if (state.modalMode === "create") {
+      CloudApi.run
+        .withSuccessHandler(function (record) {
+          if(!state.alive||!root.isConnected)return;
+          const originalForm=sameForm();
+          if(originalForm)closeModal();
+          invalidateCache();
+
+          if (originalForm && record && record.type) {
+            state.currentTab = record.type;
+            state.currentStatus = "all";
+            state.page=0;state.search="";document.getElementById("recordsSearch").value="";
+            buildTabs();
+            updateToolbar();
+            updateCreateButton();
+          }
+
+          loadCurrent(true);
+          notifyRecords("success", "Akte erstellt", "Die Akte wurde erfolgreich erstellt.");
+        })
+        .withFailureHandler(function (error) {
+          if(!sameForm())return;
+          setBusy(false, "Erstellen");
+          notifyRecords("error", "Akte konnte nicht erstellt werden", error?.message || "Die Akte konnte nicht erstellt werden.");
+        })
+        .createRecord(token(), data);
+
+      return true;
+    }
+
+    CloudApi.run
+      .withSuccessHandler(function (record) {
+        if(!state.alive||!root.isConnected)return;
+        if(sameForm())closeModal();
+        invalidateCache();
+        loadCurrent(true);
+        notifyRecords("success", "Akte gespeichert", "Die Akte wurde erfolgreich aktualisiert.");
+      })
+      .withFailureHandler(function (error) {
+        if(!sameForm())return;
+        setBusy(false, "Speichern");
+        notifyRecords("error", "Akte konnte nicht gespeichert werden", error?.message || "Die Akte konnte nicht aktualisiert werden.");
+      })
+      .updateRecord(token(), state.currentRecord.id, data);
+
+    return true;
+  }
+
+  function archiveRecord(recordId, typeId) {
+    if (!window.confirm("Soll diese Akte wirklich archiviert werden?")) return;
+
+    CloudApi.run
+      .withSuccessHandler(function () {
+        invalidateCache();
+        loadCurrent(true);
+        notifyRecords("success", "Akte archiviert", "Die Akte wurde in das Archiv verschoben.");
+      })
+      .withFailureHandler(function (error) {
+        notifyRecords("error", "Archivierung fehlgeschlagen", error?.message || "Die Akte konnte nicht archiviert werden.");
+      })
+      .archiveRecord(token(), recordId, typeId);
+  }
+
+  function deleteRecord(recordId) {
+    if (!isMasterAccount()) {
+      notifyRecords("error", "Kein Zugriff", "Nur Master-Accounts dürfen Akten endgültig löschen.");
+      return;
+    }
+
+    if (!window.confirm("Diese Akte wird endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden. Fortfahren?")) return;
+
+    CloudApi.run
+      .withSuccessHandler(function () {
+        invalidateCache();
+        loadCurrent(true);
+        notifyRecords("success", "Akte gelöscht", "Die Akte wurde endgültig gelöscht.");
+      })
+      .withFailureHandler(function (error) {
+        notifyRecords("error", "Löschen fehlgeschlagen", error?.message || "Die Akte konnte nicht gelöscht werden.");
+      })
+      .deleteRecord(token(), recordId);
+  }
+
+  function quickTarget(){const t=window.LSPDQuick86?.takeTarget('records');if(!t||!getVisibleTabs().includes(t.tab))return false;if(state.searchTimer)clearTimeout(state.searchTimer);state.currentTab=t.tab;state.currentStatus='all';state.page=0;state.search=String(t.filter||t.title||'').slice(0,100);document.getElementById('recordsSearch').value=state.search;state.requestId++;state.pendingKey=null;buildTabs();updateToolbar();updateCreateButton();loadCurrent(true);return true;}
+  life.on(window,'lspd:quick-target',quickTarget);
+  function initialize() {
+    if (state.initialized) {
+      buildTabs();
+      updateToolbar();
+      updateCreateButton();
+      loadCurrent(false);
+      return;
+    }
+
+    state.initialized = true;
+
+    if (window.MDTRichText && !document.body.dataset.recordsRichTools) {
+      window.MDTRichText.attachToolbar(document.body);
+      document.body.dataset.recordsRichTools = "1";
+      document.body.addEventListener("input", function (event) {
+        if (event.target && event.target.id === "recordContent") {
+          const preview = document.querySelector("[data-record-rich-preview] .mdt-rich-content");
+          if (preview) preview.innerHTML = window.MDTRichText.render(event.target.value || "");
+        }
+      });
+    }
+
+    if (!token()) {
+      renderEmpty("Keine aktive Sitzung", "Bitte melde dich erneut an.");
+      return;
+    }
+
+    const visible = getVisibleTabs();
+    if (!visible.length) {
+      renderEmpty("Keine Aktenberechtigung", "Für deinen Account ist keine Aktenart freigeschaltet.");
+      return;
+    }
+
+    state.currentTab = visible.includes(state.currentTab) ? state.currentTab : visible[0];
+    state.currentStatus = state.currentTab === "archive" ? "archived" : "all";
+
+    buildTabs();
+    updateToolbar();
+    updateCreateButton();
+    window.FIB_MDT_SELECTS?.refresh?.();
+    if(!quickTarget())loadCurrent(false);
+  }
+
+  state.cleanup = function () {
+    state.alive=false;
+    state.requestId += 1;
+    state.modalRequestId += 1;
+    if (document.querySelector("#fibGlobalModalOverlay.fib-modal-records-mode.open")) closeModal();
+    if (state.searchTimer) clearTimeout(state.searchTimer);
+    state.searchTimer = null;
+    state.initialized = false;
+  };
+
+  life.addCleanup(state.cleanup);
+  document.getElementById("recordsTableBody").addEventListener("click",e=>{const open=e.target.closest("[data-record-open]"),edit=e.target.closest("[data-record-edit]");if(open)openRecord(open.dataset.recordOpen);if(edit)openEditModal(edit.dataset.recordEdit);});
+  document.getElementById("recordsPrevPage").onclick=()=>changePage(-1);
+  document.getElementById("recordsNextPage").onclick=()=>changePage(1);
+  window.recordsOpenTab = openTab;
+  window.recordsLoadCurrent = function () { loadCurrent(true); };
+  life.on(window,"fib-mdt:refresh-request",function(){if(state.alive&&!state.pendingKey&&!document.querySelector("#fibGlobalModalOverlay.open")){const visible=getVisibleTabs();if(!visible.includes(state.currentTab)){state.currentTab=visible[0]||"";state.page=0;buildTabs();updateToolbar();updateCreateButton();}loadCurrent(true,true);}});
+  life.on(window,"fib-mdt:data-changed",function(event){if(/Record|Akten|record/i.test(String(event.detail?.method||""))){invalidateCache();}});
+  window.recordsSearchChanged = searchChanged;
+  window.recordsStatusChanged = statusChanged;
+  window.recordsOpenRecord = openRecord;
+  window.recordsOpenEditModal = openEditModal;
+  window.recordsOpenCreateModal = openCreateModal;
+  window.recordsPreviewType = previewType;
+  window.recordsSaveModal = saveModal;
+  window.recordsCloseModal = closeModal;
+  window.recordsArchive = archiveRecord;
+  window.recordsDelete = deleteRecord;
+
+  if (!state.eventsBound) {
+    state.eventsBound = true;
+
+    // Die globalen Modal-Events werden zentral im Index verwaltet.
+    // Hier werden deshalb bewusst KEINE weiteren Escape-/Backdrop-Listener registriert.
+  }
+
+  life.timeout(initialize, 0);
+})();
+
+</script>

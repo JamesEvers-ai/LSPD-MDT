@@ -1,0 +1,15 @@
+.rank87-card{border:1px solid var(--l89-line-425365,#c7d6e5);border-radius:8px;padding:12px;margin:8px 0;background:var(--l89-bg-141a22,#fff);color:var(--l89-fg-d5e4f1,#163b5a);}.rank87-card summary{cursor:pointer;display:grid;gap:4px;}.rank87-card summary span,.v82-entry span{font-size:13px;}.rank87-progress{display:block;height:6px;border-radius:6px;background:var(--l89-bg-1a222a,#dce7f1);overflow:hidden;margin-top:4px;}.rank87-progress>span{display:block;height:100%;background:#286b9d;}.rank87-steps{padding:10px 0 0;line-height:1.9;border-top:1px solid var(--l89-line-415263,#d5e0eb);margin-top:10px;}.rank87-nav{display:flex;gap:8px;margin:8px 0;}.rank87-nav button{padding:6px 12px;}.v82 .rank87-filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;}.v82 .rank87-filters select{flex:1;min-width:120px;}
+
+/* v88: focused full-width editor and numbered step cards. */
+#academyPass82.pass88-editing .v82-split{display:block;}
+#academyPass82.pass88-editing .v82-split>aside{display:none;}
+#academyPass82.pass88-editing #passDetail{max-width:1180px;width:100%;margin:0 auto;padding:24px;}
+#academyPass82 .pass88-section-label{font-size:15px;font-weight:750;margin:20px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--l89-line-415263,#d5e0eb);color:var(--l89-fg-d7e3ef,#25496a);}
+#academyPass82 #passStepCount88{font-size:12px;font-weight:600;color:var(--l89-fg-b5c1ce,#64758a);}
+#academyPass82 .v82-editor-step{border:1px solid var(--l89-line-415263,#d5e0eb);border-radius:8px;background:var(--l89-bg-141b23,#f8fafc);padding:12px 14px;margin:9px 0;align-items:end;}
+#academyPass82 .pass88-step-number{grid-column:1/-1;color:var(--l89-fg-b1c2d3,#52708c);font-weight:750;font-size:12px;letter-spacing:.03em;}
+#academyPass82 .v82-editor-step label{margin:0;}
+#academyPass82 .v82-editor-step button[data-remove]{margin-bottom:1px;background:var(--l89-bg-141a22,#fff);color:var(--l89-fg-dda7a7,#8f2f2f);border-color:var(--l89-line-644444,#e1c4c4);}
+#academyPass82 .pass88-editor-actions{position:sticky;bottom:0;background:var(--l89-bg-141a22,#fff);padding:14px 0 4px;margin-top:12px;border-top:1px solid var(--l89-line-415263,#d5e0eb);z-index:2;}
+#academyPass82 .pass88-action-spacer{flex:1;}
+.rank88-overview{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px;}.rank88-overview>span{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--l89-bg-161e26,#edf3f9);border:1px solid var(--l89-line-415263,#d5e0eb);border-radius:6px;color:var(--l89-fg-d8e3ee,#294a69);font-size:12px;}.rank88-overview strong{font-size:17px;font-weight:750;color:var(--l89-fg-d4e4f2,#205786);}.rank88-group h4{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;color:var(--l89-fg-d9e3ec,#385876);margin:15px 0 3px;}.rank88-group h4>span{background:var(--l89-bg-141f2a,#e5eff9);border-radius:4px;padding:3px 6px;font-size:11px;color:var(--l89-fg-d4e4f2,#205786);}.rank88-group .rank87-card{margin:5px 0 9px;}.rank88-group .rank87-card summary strong{font-size:15px;}.rank87-nav[hidden]{display:none!important;}

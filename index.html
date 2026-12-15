@@ -1,0 +1,8207 @@
+<!DOCTYPE html>
+<script src="/js/desktop-access.js?v=89"></script>
+<style>
+
+/* =========================================================
+   MDT NOTIFICATION FRAMEWORK
+   ========================================================= */
+
+.mdt-notification-container {
+  position: fixed;
+
+  top: 18px;
+  right: 18px;
+
+  width: min(390px, calc(100vw - 36px));
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 10px;
+
+  z-index: 100000;
+
+  pointer-events: none;
+}
+
+
+.mdt-notification {
+  width: 100%;
+
+  display: flex;
+  align-items: flex-start;
+
+  gap: 12px;
+
+  padding: 13px 14px;
+
+  background: #151b23;
+
+  border: 1px solid #29323e;
+
+  border-radius: 11px;
+
+  box-shadow:
+    0 15px 40px rgba(0, 0, 0, 0.38);
+
+  color: #f8fafc;
+
+  pointer-events: auto;
+
+  opacity: 0;
+
+  transform:
+    translateX(24px)
+    scale(.98);
+
+  animation:
+    mdtNotificationEnter
+    .22s
+    ease
+    forwards;
+}
+
+
+.mdt-notification.removing {
+  animation:
+    mdtNotificationExit
+    .20s
+    ease
+    forwards;
+}
+
+
+/* =========================================================
+   ICON
+   ========================================================= */
+
+.mdt-notification-icon {
+  width: 24px;
+  height: 24px;
+
+  min-width: 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
+.mdt-notification-content {
+  min-width: 0;
+  flex: 1;
+}
+
+
+.mdt-notification-title {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 650;
+
+  color: #f8fafc;
+}
+
+
+.mdt-notification-message {
+  margin-top: 3px;
+
+  color: var(--l89-fg-c6cfdc,#94a3b8);
+
+  font-size: 11px;
+  line-height: 1.5;
+
+  word-break: break-word;
+}
+
+
+/* =========================================================
+   CLOSE
+   ========================================================= */
+
+.mdt-notification-close {
+  width: 24px;
+  height: 24px;
+
+  min-width: 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0;
+
+  border: none;
+  border-radius: 5px;
+
+  background: transparent;
+
+  color: var(--l89-fg-b5c0ce,#64748b);
+
+  font-size: 15px;
+  line-height: 1;
+
+  cursor: pointer;
+}
+
+
+.mdt-notification-close:hover {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+
+/* =========================================================
+   TYPES
+   ========================================================= */
+
+.mdt-notification--success {
+  border-color:
+    rgba(34, 197, 94, .22);
+}
+
+.mdt-notification--success
+.mdt-notification-icon {
+  background:
+    rgba(34, 197, 94, .12);
+
+  color: var(--l89-fg-9fe5b8,#4ade80);
+}
+
+
+.mdt-notification--error {
+  border-color:
+    rgba(239, 68, 68, .25);
+}
+
+.mdt-notification--error
+.mdt-notification-icon {
+  background:
+    rgba(239, 68, 68, .12);
+
+  color: var(--l89-fg-efb3b3,#f87171);
+}
+
+
+.mdt-notification--warning {
+  border-color:
+    rgba(245, 158, 11, .25);
+}
+
+.mdt-notification--warning
+.mdt-notification-icon {
+  background:
+    rgba(245, 158, 11, .12);
+
+  color: var(--l89-fg-ead39a,#fbbf24);
+}
+
+
+.mdt-notification--info {
+  border-color:
+    rgba(59, 130, 246, .25);
+}
+
+.mdt-notification--info
+.mdt-notification-icon {
+  background:
+    rgba(59, 130, 246, .12);
+
+  color: var(--l89-fg-b3ceef,#60a5fa);
+}
+
+
+/* =========================================================
+   ANIMATION
+   ========================================================= */
+
+@keyframes mdtNotificationEnter {
+
+  from {
+    opacity: 0;
+
+    transform:
+      translateX(24px)
+      scale(.98);
+  }
+
+  to {
+    opacity: 1;
+
+    transform:
+      translateX(0)
+      scale(1);
+  }
+
+}
+
+
+@keyframes mdtNotificationExit {
+
+  from {
+    opacity: 1;
+
+    transform:
+      translateX(0)
+      scale(1);
+  }
+
+  to {
+    opacity: 0;
+
+    transform:
+      translateX(18px)
+      scale(.98);
+  }
+
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+  .mdt-notification-container {
+    top: 12px;
+    right: 12px;
+
+    width:
+      calc(100vw - 24px);
+  }
+
+}
+
+</style>
+
+
+<script>
+
+/* =========================================================
+   MDT NOTIFICATION FRAMEWORK
+   ========================================================= */
+
+(function () {
+
+  "use strict";
+
+
+  window.MDT =
+    window.MDT || {};
+
+
+  /*
+   * Framework nicht doppelt registrieren.
+   */
+
+  if (
+    typeof window.MDT.notify ===
+    "function"
+  ) {
+    return;
+  }
+
+
+  let notificationCounter = 0;
+
+  const notifications = {};
+
+
+  const icons = {
+
+    success: "✓",
+
+    error: "×",
+
+    warning: "!",
+
+    info: "i"
+
+  };
+
+
+  const defaults = {
+
+    type: "info",
+
+    title: "Hinweis",
+
+    message: "",
+
+    duration: 3500,
+
+    closable: true
+
+  };
+
+
+  /* =======================================================
+     CONTAINER
+     ======================================================= */
+
+  function getContainer() {
+
+    let container =
+      document.getElementById(
+        "mdtNotificationContainer"
+      );
+
+
+    if (container) {
+      return container;
+    }
+
+
+    container =
+      document.createElement("div");
+
+
+    container.id =
+      "mdtNotificationContainer";
+
+
+    container.className =
+      "mdt-notification-container";
+
+
+    document.body.appendChild(
+      container
+    );
+
+
+    return container;
+
+  }
+
+
+  /* =======================================================
+     REMOVE
+     ======================================================= */
+
+  function remove(id) {
+
+    const notification =
+      notifications[id];
+
+
+    if (!notification) {
+      return;
+    }
+
+
+    if (notification.timer) {
+
+      clearTimeout(
+        notification.timer
+      );
+
+    }
+
+
+    notification.element.classList.add(
+      "removing"
+    );
+
+
+    setTimeout(() => {
+
+      if (
+        notification.element &&
+        notification.element.parentNode
+      ) {
+
+        notification.element.parentNode.removeChild(
+          notification.element
+        );
+
+      }
+
+
+      delete notifications[id];
+
+    }, 210);
+
+  }
+
+
+  /* =======================================================
+     CLEAR
+     ======================================================= */
+
+  function clear() {
+
+    Object.keys(
+      notifications
+    ).forEach(id => {
+
+      remove(id);
+
+    });
+
+  }
+
+
+  /* =======================================================
+     SHOW
+     ======================================================= */
+
+  function show(options = {}) {
+
+    const settings = {
+      ...defaults,
+      ...options
+    };
+
+
+    if (
+      !icons[settings.type]
+    ) {
+
+      settings.type =
+        "info";
+
+    }
+
+
+    notificationCounter++;
+
+
+    const id =
+      "mdt-notification-" +
+      Date.now() +
+      "-" +
+      notificationCounter;
+
+
+    const container =
+      getContainer();
+
+
+    const element =
+      document.createElement("div");
+
+
+    element.className =
+      "mdt-notification " +
+      "mdt-notification--" +
+      settings.type;
+
+
+    element.dataset.id =
+      id;
+
+
+    /* -----------------------------------------------------
+       ICON
+       ----------------------------------------------------- */
+
+    const icon =
+      document.createElement("div");
+
+
+    icon.className =
+      "mdt-notification-icon";
+
+
+    icon.textContent =
+      icons[settings.type];
+
+
+    /* -----------------------------------------------------
+       CONTENT
+       ----------------------------------------------------- */
+
+    const content =
+      document.createElement("div");
+
+
+    content.className =
+      "mdt-notification-content";
+
+
+    const title =
+      document.createElement("div");
+
+
+    title.className =
+      "mdt-notification-title";
+
+
+    title.textContent =
+      settings.title;
+
+
+    content.appendChild(
+      title
+    );
+
+
+    if (
+      settings.message !==
+      ""
+    ) {
+
+      const message =
+        document.createElement("div");
+
+
+      message.className =
+        "mdt-notification-message";
+
+
+      message.textContent =
+        settings.message;
+
+
+      content.appendChild(
+        message
+      );
+
+    }
+
+
+    /* -----------------------------------------------------
+       CLOSE
+       ----------------------------------------------------- */
+
+    if (
+      settings.closable
+    ) {
+
+      const close =
+        document.createElement("button");
+
+
+      close.type =
+        "button";
+
+
+      close.className =
+        "mdt-notification-close";
+
+
+      close.textContent =
+        "×";
+
+
+      close.setAttribute(
+        "aria-label",
+        "Benachrichtigung schließen"
+      );
+
+
+      close.onclick =
+        () => remove(id);
+
+
+      element.appendChild(
+        icon
+      );
+
+      element.appendChild(
+        content
+      );
+
+      element.appendChild(
+        close
+      );
+
+    } else {
+
+      element.appendChild(
+        icon
+      );
+
+      element.appendChild(
+        content
+      );
+
+    }
+
+
+    container.appendChild(
+      element
+    );
+
+
+    const notification = {
+
+      id,
+
+      element,
+
+      timer: null
+
+    };
+
+
+    notifications[id] =
+      notification;
+
+
+    /* -----------------------------------------------------
+       AUTO CLOSE
+       ----------------------------------------------------- */
+
+    if (
+      settings.duration !== 0 &&
+      settings.duration !== null &&
+      settings.duration !== false
+    ) {
+
+      notification.timer =
+        setTimeout(
+          () => remove(id),
+          settings.duration
+        );
+
+    }
+
+
+    return id;
+
+  }
+
+
+  /* =======================================================
+     API
+     ======================================================= */
+
+  show.success =
+    function (
+      title,
+      message,
+      options = {}
+    ) {
+
+      return show({
+
+        ...options,
+
+        type:
+          "success",
+
+        title,
+
+        message
+
+      });
+
+    };
+
+
+  show.error =
+    function (
+      title,
+      message,
+      options = {}
+    ) {
+
+      return show({
+
+        ...options,
+
+        type:
+          "error",
+
+        title,
+
+        message,
+
+        duration:
+          options.duration ??
+          5000
+
+      });
+
+    };
+
+
+  show.warning =
+    function (
+      title,
+      message,
+      options = {}
+    ) {
+
+      return show({
+
+        ...options,
+
+        type:
+          "warning",
+
+        title,
+
+        message
+
+      });
+
+    };
+
+
+  show.info =
+    function (
+      title,
+      message,
+      options = {}
+    ) {
+
+      return show({
+
+        ...options,
+
+        type:
+          "info",
+
+        title,
+
+        message
+
+      });
+
+    };
+
+
+  show.remove =
+    function (id) {
+
+      remove(id);
+
+    };
+
+
+  show.clear =
+    function () {
+
+      clear();
+
+    };
+
+
+  window.MDT.notify =
+    show;
+
+
+})();
+
+</script>
+<html lang="de">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>LSPD MDT · v89</title>
+  <script src="/js/theme-v89.js?v=89"></script>
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=370">
+  <link rel="shortcut icon" href="/favicon.ico?v=370">
+  <link rel="icon" type="image/x-icon" sizes="16x16 32x32" href="/favicon.ico?v=370">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=370">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=370">
+
+  <link
+    rel="preconnect"
+    href="https://fonts.googleapis.com"
+  >
+
+  <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin
+  >
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  >
+
+  
+
+  <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+
+    body {
+      font-family: "Inter", sans-serif;
+      background: #080b10;
+      color: #f1f5f9;
+      overflow: hidden;
+    }
+
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+    }
+
+
+    /* =====================================================
+       LOGIN
+       ===================================================== */
+
+    #loginScreen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+
+      background:
+        radial-gradient(
+          circle at 50% 35%,
+          rgba(37, 99, 235, 0.10),
+          transparent 40%
+        ),
+        #080b10;
+
+      z-index: 1000;
+    }
+
+
+    .login-wrapper {
+      width: 100%;
+      max-width: 410px;
+      padding: 30px;
+    }
+
+
+    .login-card {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 35px;
+
+      box-shadow:
+        0 25px 80px rgba(0, 0, 0, 0.45);
+    }
+
+
+    .login-logo {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 22px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 0;
+      overflow: hidden;
+    }
+    .login-logo img { width: 100%; height: 100%; object-fit: contain; }
+
+
+    .login-title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+
+    .login-subtitle {
+      text-align: center;
+      color: var(--l89-fg-b5c0ce,#64748b);
+      font-size: 13px;
+      margin-bottom: 30px;
+    }
+
+
+    .input-group {
+      margin-bottom: 17px;
+    }
+
+
+    .input-group label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 12px;
+      color: var(--l89-fg-c6cfdc,#94a3b8);
+      font-weight: 500;
+    }
+
+
+    .input-group input {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #0b1120;
+      color: #f8fafc;
+      outline: none;
+
+      transition: 0.15s;
+    }
+
+
+    .input-group input:focus {
+      border-color: #3b82f6;
+
+      box-shadow:
+        0 0 0 3px rgba(59, 130, 246, 0.10);
+    }
+
+
+    .login-button {
+      width: 100%;
+      height: 44px;
+      margin-top: 5px;
+
+      border: none;
+      border-radius: 7px;
+
+      background: #2563eb;
+      color: white;
+
+      font-weight: 600;
+      cursor: pointer;
+
+      transition: 0.15s;
+    }
+
+
+    .login-button:hover {
+      background: #1d4ed8;
+    }
+
+
+    .login-button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+
+    .login-error {
+      display: none;
+
+      margin-top: 15px;
+      padding: 10px 12px;
+
+      border-radius: 6px;
+
+      background: rgba(220, 38, 38, 0.10);
+      border: 1px solid rgba(220, 38, 38, 0.25);
+
+      color: #fca5a5;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+
+    .login-success {
+      display: none;
+
+      margin-top: 15px;
+      padding: 10px 12px;
+
+      border-radius: 6px;
+
+      background: rgba(34, 197, 94, 0.09);
+      border: 1px solid rgba(34, 197, 94, 0.22);
+
+      color: #86efac;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+
+    .login-secondary-button {
+      width: 100%;
+      height: 40px;
+      margin-top: 9px;
+
+      border:1px solid var(--l89-line-445362,#cbd7e4);
+      border-radius: 7px;
+
+      background: rgba(15, 23, 42, 0.35);
+      color: var(--l89-fg-c6cfdc,#94a3b8);
+
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+
+      transition: 0.15s;
+    }
+
+
+    .login-secondary-button:hover {
+      background: rgba(30, 41, 59, 0.55);
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
+
+    .login-info {
+      margin-top: 13px;
+      color: var(--l89-fg-b5c0ce,#64748b);
+      font-size: 11px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+
+    .login-back-button {
+      margin-top: 11px;
+      width: 100%;
+      height: 38px;
+      border: 0;
+      background: transparent;
+      color: var(--l89-fg-b5c0ce,#64748b);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+
+    .login-back-button:hover {
+      color: #cbd5e1;
+    }
+
+
+    #registrationView {
+      display: none;
+    }
+
+
+    /* =====================================================
+       APPLICATION
+       ===================================================== */
+
+    #app {
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+
+    /* =====================================================
+       SIDEBAR
+       ===================================================== */
+
+    .sidebar {
+      position: fixed;
+
+      top: 0;
+      left: 0;
+      bottom: 0;
+
+      width: 72px;
+
+      background: #0b0f16;
+      border-right: 1px solid #1e293b;
+
+      display: flex;
+      flex-direction: column;
+
+      z-index: 100;
+
+      transition: width 0.2s ease;
+
+      overflow: hidden;
+    }
+
+
+    .sidebar:hover {
+      width: 245px;
+    }
+
+    /* Nach einem Seitenwechsel bleibt die Navigation nicht über dem Inhalt stehen. */
+    .sidebar.nav-navigation-lock,
+    .sidebar.nav-navigation-lock:hover {
+      width: 72px;
+    }
+    .sidebar.nav-navigation-lock .brand-text,
+    .sidebar.nav-navigation-lock .nav-section-title,
+    .sidebar.nav-navigation-lock .nav-label,
+    .sidebar.nav-navigation-lock .user-info {
+      opacity: 0;
+    }
+
+
+    .sidebar-header {
+      height: 72px;
+
+      display: flex;
+      align-items: center;
+
+      padding: 0 17px;
+
+      border-bottom: 1px solid #1e293b;
+
+      flex-shrink: 0;
+    }
+
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: transparent;
+      border: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .brand-icon img { width: 100%; height: 100%; object-fit: contain; }
+
+
+    .brand-text {
+      margin-left: 13px;
+
+      white-space: nowrap;
+
+      opacity: 0;
+
+      transition: opacity 0.15s ease;
+    }
+
+
+    .sidebar:hover .brand-text {
+      opacity: 1;
+    }
+
+
+    .brand-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+
+    .brand-subtitle {
+      margin-top: 2px;
+      color: var(--l89-fg-b5c0ce,#64748b);
+      font-size: 10px;
+    }
+
+
+    /* =====================================================
+       NAVIGATION
+       ===================================================== */
+
+    .sidebar-nav {
+      flex: 1;
+
+      padding: 13px 10px;
+
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+
+    .nav-section {
+      margin-bottom: 20px;
+    }
+
+
+    .nav-section-title {
+      padding: 0 12px;
+      margin-bottom: 7px;
+
+      color: var(--l89-fg-dde2e9,#475569);
+
+      font-size: 10px;
+      font-weight: 600;
+
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+
+      white-space: nowrap;
+
+      opacity: 0;
+
+      transition: opacity 0.15s;
+    }
+
+
+    .sidebar:hover .nav-section-title {
+      opacity: 1;
+    }
+
+
+    .nav-item {
+      width: 100%;
+      height: 44px;
+
+      display: flex;
+      align-items: center;
+
+      border: none;
+      background: transparent;
+
+      color: var(--l89-fg-c6cfdc,#94a3b8);
+
+      border-radius: 7px;
+
+      padding: 0 12px;
+
+      cursor: pointer;
+
+      margin-bottom: 3px;
+
+      text-align: left;
+
+      transition:
+        background 0.15s,
+        color 0.15s;
+    }
+
+
+    .nav-item:hover {
+      background: #111827;
+      color: #f8fafc;
+    }
+
+
+    .nav-item.active {
+      background: rgba(37, 99, 235, 0.13);
+      color: var(--l89-fg-b3ceef,#60a5fa);
+    }
+
+
+    .nav-icon {
+      width: 25px;
+      min-width: 25px;
+
+      text-align: center;
+
+      font-size: 16px;
+    }
+
+
+    .nav-label {
+      margin-left: 13px;
+
+      white-space: nowrap;
+
+      font-size: 13px;
+
+      opacity: 0;
+
+      transition: opacity 0.15s;
+    }
+
+
+    .sidebar:hover .nav-label {
+      opacity: 1;
+    }
+
+
+    /* =====================================================
+       USER AREA
+       ===================================================== */
+
+    .sidebar-user {
+      border-top: 1px solid #1e293b;
+
+      padding: 12px 10px;
+
+      flex-shrink: 0;
+    }
+
+
+    .user-card {
+      display: flex;
+      align-items: center;
+
+      height: 48px;
+
+      padding: 0 7px;
+
+      border-radius: 7px;
+
+      white-space: nowrap;
+
+      cursor: pointer;
+
+      transition:
+        background 0.15s,
+        border-color 0.15s;
+    }
+
+
+    .user-card:hover {
+      background: #111827;
+    }
+
+
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+
+      min-width: 34px;
+
+      border-radius: 50%;
+
+      background: #1e293b;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      font-size: 12px;
+      font-weight: 600;
+
+      color: #cbd5e1;
+
+      overflow: hidden;
+    }
+
+
+    .user-avatar img {
+      width: 100%;
+      height: 100%;
+
+      object-fit: cover;
+
+      display: block;
+    }
+
+
+    .user-info {
+      margin-left: 10px;
+
+      opacity: 0;
+
+      transition: opacity 0.15s;
+    }
+
+
+    .sidebar:hover .user-info {
+      opacity: 1;
+    }
+
+
+    .user-name {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+
+    .user-rank {
+      color: var(--l89-fg-b5c0ce,#64748b);
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+
+    .logout-button {
+      width: 100%;
+      height: 38px;
+
+      margin-top: 7px;
+
+      border: none;
+
+      background: transparent;
+
+      color: var(--l89-fg-b5c0ce,#64748b);
+
+      border-radius: 6px;
+
+      cursor: pointer;
+
+      text-align: left;
+
+      padding-left: 12px;
+
+      white-space: nowrap;
+    }
+
+
+    .logout-button:hover {
+      background: rgba(220, 38, 38, 0.08);
+      color: var(--l89-fg-efb3b3,#f87171);
+    }
+
+
+    /* =====================================================
+       MAIN
+       ===================================================== */
+
+    .main {
+      width: 100%;
+      height: 100%;
+
+      padding-left: 72px;
+
+      transition: padding-left 0.2s ease;
+    }
+
+
+    .content {
+      width: 100%;
+      height: 100%;
+
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+
+    /* =====================================================
+       TOP BAR
+       ===================================================== */
+
+    .topbar {
+      position: sticky;
+
+      top: 0;
+
+      height: 62px;
+
+      background: rgba(8, 11, 16, 0.92);
+
+      backdrop-filter: blur(10px);
+
+      border-bottom: 1px solid #1e293b;
+
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      padding: 0 28px;
+
+      z-index: 50;
+    }
+
+
+    .page-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+
+
+    /* Modularer persönlicher Status – dauerhaft in der globalen Topbar */
+    .fib-own-status-strip { display:flex; align-items:center; justify-content:flex-end; gap:7px; min-width:0; margin-left:auto; }
+    .fib-status-chip { background:linear-gradient(180deg,rgba(31,61,91,.9),rgba(17,35,54,.94)); color:#e3edf7; display:flex; align-items:center; gap:7px; min-height:29px; max-width:220px; padding:4px 9px; border:1px solid rgba(91,145,190,.25); border-radius:6px; background:linear-gradient(180deg,rgba(31,61,91,.9),rgba(17,35,54,.94)); color:#e3edf7; white-space:nowrap; min-width:0; }
+    .fib-status-chip-label { color:var(--l89-fg-c1d2e2,#86a9c9); font-family:inherit; font-size:9px; font-weight:800; letter-spacing:.07em; }
+    .fib-status-chip strong { overflow:hidden; text-overflow:ellipsis; font-family:inherit; font-size:11px; font-weight:750; }
+    .fib-status-chip-call { border-color:rgba(238,171,65,.42); background:linear-gradient(180deg,rgba(104,72,32,.65),rgba(52,39,26,.85)); }
+    .fib-status-chip-call .fib-status-chip-label { color:var(--l89-fg-efd8b3,#f1bd68); }
+    .fib-status-chip.is-idle { background:rgba(40,48,60,.86); border-color:rgba(148,163,184,.18); }
+    .fib-own-status-strip .page-status { flex-shrink:0; margin-left:8px; }
+    @media (max-width: 900px) { .fib-own-status-strip { gap:4px; } .fib-status-chip { padding:4px 6px; gap:5px; max-width:145px; } .fib-status-chip-label { display:none; } }
+    @media (max-width: 650px) { .fib-own-status-strip { max-width:70%; } .fib-status-chip-unit { display:none; } .fib-own-status-strip .page-status { font-size:0; gap:0; margin-left:3px; } }
+
+    .page-status {
+      display: flex;
+      align-items: center;
+
+      gap: 8px;
+
+      color: var(--l89-fg-b5c0ce,#64748b);
+
+      font-size: 11px;
+    }
+
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+
+      border-radius: 50%;
+
+      background: #22c55e;
+
+      box-shadow:
+        0 0 8px rgba(34, 197, 94, 0.45);
+    }
+
+
+    /* =====================================================
+       PAGE CONTAINER
+       ===================================================== */
+
+    #pageContainer {
+      min-height: calc(100% - 62px);
+    }
+
+
+    .page-loading {
+      height: calc(100vh - 62px);
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      color: var(--l89-fg-b5c0ce,#64748b);
+
+      font-size: 13px;
+    }
+
+
+    .page-error {
+      margin: 30px;
+
+      padding: 20px;
+
+      border-radius: 10px;
+
+      background: rgba(220, 38, 38, 0.08);
+
+      border: 1px solid rgba(220, 38, 38, 0.20);
+
+      color: #fca5a5;
+    }
+
+
+    /* =====================================================
+       GENERAL TABLE
+       ===================================================== */
+
+    .system-table {
+      border: 1px solid #1e293b;
+
+      border-radius: 9px;
+
+      overflow: hidden;
+
+      background: #0f172a;
+    }
+
+
+    .system-table table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+
+    .system-table th {
+      background: #111827;
+
+      color: var(--l89-fg-b5c0ce,#64748b);
+
+      font-size: 11px;
+      font-weight: 600;
+
+      text-align: left;
+
+      padding: 12px 15px;
+
+      border-bottom: 1px solid #1e293b;
+    }
+
+
+    .system-table td {
+      padding: 12px 15px;
+
+      font-size: 12px;
+
+      border-bottom: 1px solid #1e293b;
+
+      color: #cbd5e1;
+    }
+
+
+    .system-table tr:last-child td {
+      border-bottom: none;
+    }
+
+
+    .system-table button {
+      border: 1px solid #334155;
+
+      background: #111827;
+
+      color: #cbd5e1;
+
+      border-radius: 5px;
+
+      padding: 6px 10px;
+
+      cursor: pointer;
+
+      font-size: 11px;
+    }
+
+
+    .system-table button:hover {
+      background: #1e293b;
+      color: white;
+    }
+
+
+    .status-active {
+      color: var(--l89-fg-9fe5b8,#4ade80);
+    }
+
+
+    .status-inactive {
+      color: var(--l89-fg-efb3b3,#f87171);
+    }
+
+
+    .master-badge {
+      display: inline-block;
+
+      padding: 3px 7px;
+
+      border-radius: 4px;
+
+      background: rgba(168, 85, 247, 0.12);
+
+      border: 1px solid rgba(168, 85, 247, 0.20);
+
+      color: #c084fc;
+
+      font-size: 9px;
+
+      font-weight: 700;
+
+      letter-spacing: 0.04em;
+    }
+
+
+    code {
+      color: #93c5fd;
+      font-size: 11px;
+    }
+
+
+    /* =====================================================
+       GLOBAL MODAL
+       ===================================================== */
+
+    #fibGlobalModalOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 15000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(10px, 2.2vh, 24px);
+      background: rgba(0,0,0,.68);
+      backdrop-filter: blur(7px);
+      opacity: 0;
+      transition: opacity .12s ease;
+    }
+
+    #fibGlobalModalOverlay.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .fib-global-modal {
+      width: fit-content;
+      min-width: min(460px, 100%);
+      max-width: min(900px, 100%);
+      height: auto;
+      max-height: calc(100dvh - clamp(20px, 4.4vh, 48px));
+      overflow: hidden;
+      background: #0d131d;
+      border:1px solid var(--l89-line-445362,#cbd7e4);
+      border-radius: 14px;
+      box-shadow: 0 28px 90px rgba(0,0,0,.55);
+      display: flex;
+      flex-direction: column;
+      color: #dbe5f2;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1.45;
+      transform: translateY(4px) scale(.995);
+      transition: transform .16s ease;
+    }
+
+    #fibGlobalModalOverlay.open .fib-global-modal {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Aktenbearbeitung benötigt Platz für den vollständigen Text und ein breites Formular. */
+    #fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal {
+      width: min(1080px, calc(100vw - 40px));
+      min-width: 0;
+      max-width: 1080px;
+      max-height: calc(100dvh - 32px);
+    }
+    #fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: calc(100dvh - 150px);
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+    #fibGlobalModalOverlay.fib-modal-records-mode .records-form-grid { gap: 15px 16px; }
+    #fibGlobalModalOverlay.fib-modal-records-mode .records-form-group { min-width: 0; }
+    #fibGlobalModalOverlay.fib-modal-records-mode .records-form-textarea {
+      min-height: clamp(320px, 45vh, 580px);
+      max-height: 60vh;
+    }
+    @media (max-width: 700px) {
+      #fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal {
+        width: calc(100vw - 20px);
+        max-height: calc(100dvh - 20px);
+      }
+      #fibGlobalModalOverlay.fib-modal-records-mode .fib-global-modal-body {
+        max-height: calc(100dvh - 130px);
+        padding: 14px 15px;
+      }
+      #fibGlobalModalOverlay.fib-modal-records-mode .records-form-textarea {
+        min-height: 230px;
+        max-height: 48vh;
+      }
+    }
+    /* Modal wächst mit seinem Inhalt und begrenzt nur bei Bedarf auf die Viewporthöhe. */
+    .fib-global-modal-body > :first-child { margin-top: 0; }
+    .fib-global-modal-body > :last-child { margin-bottom: 0; }
+    .fib-global-modal-body :is(input, select, textarea, button) { max-width: 100%; box-sizing: border-box; }
+    .fib-global-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px;
+      border-bottom: 1px solid #1e293b;
+      background: linear-gradient(180deg, rgba(255,255,255,.018), transparent);
+      flex-shrink: 0;
+    }
+
+    .fib-global-modal-heading {
+      min-width: 0;
+    }
+
+    .fib-global-modal-title {
+      color: #f1f5f9;
+      font-size: 13px;
+      line-height: 1.35;
+      letter-spacing: .01em;
+      font-weight: 700;
+    }
+
+    .fib-global-modal-subtitle {
+      margin-top: 4px;
+      color: var(--l89-fg-b6c0ce,#8290a4);
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .fib-global-modal-close {
+      width: 31px;
+      height: 31px;
+      flex-shrink: 0;
+      border: 1px solid #273449;
+      border-radius: 7px;
+      background: #111827;
+      color: var(--l89-fg-c6cfdc,#94a3b8);
+      cursor: pointer;
+      font: inherit;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .fib-global-modal-close:hover {
+      color: #fff;
+      background: #172033;
+    }
+
+    .fib-global-modal-body {
+      min-height: 0;
+      flex: 0 1 auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      padding: 18px 22px;
+      contain: layout paint;
+      font-family: inherit;
+      line-height: 1.5;
+    }
+
+    .fib-global-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 22px;
+      border-top: 1px solid #1e293b;
+      background: rgba(255,255,255,.012);
+      flex-shrink: 0;
+    }
+
+    .fib-global-modal-footer > .fib-global-modal-spacer {
+      flex: 1;
+    }
+
+    @media (max-width: 700px) {
+      #fibGlobalModalOverlay { padding: 10px; }
+      .fib-global-modal { width: 100%; max-height: calc(100dvh - 20px); border-radius: 12px; }
+      .fib-global-modal-header { padding: 13px 15px; }
+      .fib-global-modal-body { padding: 14px 15px; }
+      .fib-global-modal-footer { padding: 11px 15px; gap: 7px; flex-wrap: wrap; }
+    }
+
+
+    .fib-confirm-message {
+      padding: 2px 0 4px;
+      color: #cbd5e1;
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    /* =====================================================
+       PROFILE MODAL
+       ===================================================== */
+
+    #profileModal {
+      position: fixed;
+      inset: 0;
+
+      display: none;
+
+      align-items: center;
+      justify-content: center;
+
+      padding: 25px;
+
+      background: rgba(0, 0, 0, 0.62);
+
+      backdrop-filter: blur(7px);
+
+      z-index: 5000;
+    }
+
+
+    #profileModal.open {
+      display: flex;
+    }
+
+
+    .profile-modal {
+      width: 100%;
+      max-width: 520px;
+
+      max-height: calc(100vh - 50px);
+
+      overflow-y: auto;
+
+      background: #0d131d;
+
+      border:1px solid var(--l89-line-445362,#cbd7e4);
+
+      border-radius: 14px;
+
+      box-shadow:
+        0 30px 100px rgba(0, 0, 0, 0.60);
+    }
+
+
+    .profile-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      padding: 18px 20px;
+
+      border-bottom: 1px solid #1e293b;
+    }
+
+
+    .profile-modal-title {
+      font-size: 14px;
+      font-weight: 650;
+      color: #f8fafc;
+    }
+
+
+    .profile-modal-subtitle {
+      margin-top: 3px;
+
+      font-size: 10px;
+
+      color: var(--l89-fg-b5c0ce,#64748b);
+    }
+
+
+    .profile-close {
+      width: 32px;
+      height: 32px;
+
+      border: 1px solid #273449;
+
+      background: #111827;
+
+      color: var(--l89-fg-c6cfdc,#94a3b8);
+
+      border-radius: 7px;
+
+      cursor: pointer;
+
+      font-size: 16px;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+
+    .profile-close:hover {
+      background: #172033;
+      color: #fff;
+    }
+
+
+    .profile-modal-body {
+      padding: 22px;
+    }
+
+
+    .profile-overview {
+      display: flex;
+      align-items: center;
+
+      gap: 17px;
+
+      padding-bottom: 20px;
+
+      border-bottom: 1px solid #1e293b;
+    }
+
+
+    .profile-large-avatar {
+      width: 86px;
+      height: 86px;
+
+      min-width: 86px;
+
+      border-radius: 14px;
+
+      background: #182131;
+
+      border: 1px solid #334155;
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      overflow: hidden;
+
+      color: #cbd5e1;
+
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+
+    .profile-large-avatar img {
+      width: 100%;
+      height: 100%;
+
+      object-fit: cover;
+
+      display: block;
+    }
+
+
+    .profile-overview-info {
+      min-width: 0;
+
+      display: flex;
+      flex-direction: column;
+
+      gap: 4px;
+    }
+
+
+    .profile-overview-name {
+      font-size: 17px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+
+    .profile-overview-rank {
+      font-size: 11px;
+      color: var(--l89-fg-b3ceef,#60a5fa);
+    }
+
+
+    .profile-overview-username {
+      font-size: 10px;
+      color: var(--l89-fg-b5c0ce,#64748b);
+    }
+
+
+    .profile-section {
+      margin-top: 20px;
+    }
+
+
+    .profile-section-title {
+      margin-bottom: 10px;
+
+      font-size: 11px;
+
+      font-weight: 650;
+
+      color: #cbd5e1;
+    }
+
+
+    .profile-image-actions {
+      display: flex;
+
+      gap: 8px;
+
+      flex-wrap: wrap;
+    }
+
+
+    .profile-button {
+      min-height: 36px;
+
+      padding: 0 12px;
+
+      border-radius: 7px;
+
+      border: 1px solid #334155;
+
+      background: #111827;
+
+      color: #cbd5e1;
+
+      cursor: pointer;
+
+      font-size: 11px;
+
+      font-weight: 500;
+
+      transition:
+        background 0.15s,
+        border-color 0.15s,
+        color 0.15s;
+    }
+
+
+    .profile-button:hover {
+      background: #182131;
+
+      border-color: #475569;
+
+      color: #fff;
+    }
+
+
+    .profile-button.primary {
+      background: #1d4ed8;
+
+      border-color: #2563eb;
+
+      color: #fff;
+    }
+
+
+    .profile-button.primary:hover {
+      background: #2563eb;
+    }
+
+
+    .profile-button.danger:hover {
+      background: rgba(220, 38, 38, 0.10);
+
+      border-color: rgba(248, 113, 113, 0.30);
+
+      color: #fca5a5;
+    }
+
+
+    .profile-button:disabled {
+      opacity: 0.55;
+
+      cursor: wait;
+    }
+
+
+    .profile-input-group {
+      margin-bottom: 11px;
+    }
+
+
+    .profile-input-group label {
+      display: block;
+
+      margin-bottom: 6px;
+
+      color: var(--l89-fg-b5c0ce,#64748b);
+
+      font-size: 10px;
+
+      font-weight: 500;
+    }
+
+
+    .profile-input {
+      width: 100%;
+
+      height: 39px;
+
+      padding: 0 11px;
+
+      border-radius: 7px;
+
+      border: 1px solid #273449;
+
+      background: #0a1019;
+
+      color: #f8fafc;
+
+      outline: none;
+
+      font-size: 11px;
+    }
+
+
+    .profile-input:focus {
+      border-color: #3b82f6;
+
+      box-shadow:
+        0 0 0 3px rgba(59, 130, 246, 0.08);
+    }
+
+
+    .profile-password-grid {
+      display: grid;
+
+      grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+      gap: 10px;
+    }
+
+
+    .profile-password-grid
+    .profile-input-group:first-child {
+      grid-column: 1 / -1;
+    }
+
+
+    .profile-message {
+      display: none;
+
+      margin-top: 10px;
+
+      padding: 9px 11px;
+
+      border-radius: 7px;
+
+      font-size: 10px;
+
+      line-height: 1.45;
+    }
+
+
+    .profile-message.success {
+      display: block;
+
+      background: rgba(34, 197, 94, 0.08);
+
+      border: 1px solid rgba(34, 197, 94, 0.18);
+
+      color: #86efac;
+    }
+
+
+    .profile-message.error {
+      display: block;
+
+      background: rgba(220, 38, 38, 0.08);
+
+      border: 1px solid rgba(220, 38, 38, 0.18);
+
+      color: #fca5a5;
+    }
+
+
+    .profile-divider {
+      height: 1px;
+
+      background: #1e293b;
+
+      margin: 22px 0 0;
+    }
+
+
+    /* =====================================================
+       SCROLLBARS
+       ===================================================== */
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 10px;
+    }
+
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+
+    /* =====================================================
+       SESSION LOADING SCREEN
+       ===================================================== */
+
+    .session-loading-screen {
+      position: fixed;
+      inset: 0;
+
+      z-index: 99999;
+
+      display: flex;
+
+      align-items: center;
+      justify-content: center;
+
+      background: #0b0f14;
+
+      opacity: 1;
+
+      visibility: visible;
+
+      transition:
+        opacity 0.25s ease,
+        visibility 0.25s ease;
+    }
+
+
+    .session-loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+
+    .session-loading-content {
+      display: flex;
+
+      flex-direction: column;
+
+      align-items: center;
+
+      text-align: center;
+    }
+
+
+    .session-loading-logo {
+      width: 78px;
+      height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      border: 0;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .session-loading-logo img { width: 100%; height: 100%; object-fit: contain; }
+
+
+    .session-loading-title {
+      color: #ffffff;
+
+      font-size: 18px;
+
+      font-weight: 700;
+
+      letter-spacing: 2px;
+    }
+
+
+    .session-loading-spinner {
+      width: 26px;
+      height: 26px;
+
+      margin-top: 28px;
+      margin-bottom: 14px;
+
+      border: 3px solid rgba(255, 255, 255, 0.12);
+
+      border-top-color: var(--l89-line-424c57,#ffffff);
+
+      border-radius: 50%;
+
+      animation:
+        sessionLoadingSpin 0.8s linear infinite;
+    }
+
+
+    .session-loading-text {
+      color: rgba(255, 255, 255, 0.55);
+
+      font-size: 13px;
+    }
+
+
+    @keyframes sessionLoadingSpin {
+
+      to {
+        transform: rotate(360deg);
+      }
+
+    }
+
+
+    /* =====================================================
+       MOBILE
+       ===================================================== */
+
+    @media (max-width: 800px) {
+
+      .sidebar {
+        width: 58px;
+      }
+
+
+      .sidebar:hover {
+        width: 220px;
+      }
+      .sidebar.nav-navigation-lock,
+      .sidebar.nav-navigation-lock:hover {
+        width: 58px;
+      }
+
+
+      .main {
+        padding-left: 58px;
+      }
+
+
+      .topbar {
+        padding: 0 18px;
+      }
+
+
+      .profile-password-grid {
+        grid-template-columns: 1fr;
+      }
+
+
+      .profile-password-grid
+      .profile-input-group:first-child {
+        grid-column: auto;
+      }
+
+    }
+
+
+
+    /* =====================================================
+       EXTERNE RECORD-ANSICHT
+       ===================================================== */
+
+    body.record-share-mode #loginScreen,
+    body.record-share-mode #app,
+    body.termination-share-mode #loginScreen,
+    body.termination-share-mode #app {
+      display: none !important;
+    }
+
+    #recordShareScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 50000;
+      display: none;
+      overflow: auto;
+      padding: 28px 18px 48px;
+      background: #0c0e12;
+      color: #f5f7fa;
+    }
+
+    body.record-share-mode #recordShareScreen,
+    body.termination-share-mode #recordShareScreen {
+      display: block;
+    }
+
+    .termination-share-public-shell{width:min(980px,100%);margin:0 auto;background:var(--l89-bg-141a22,#fff);color:var(--l89-fg-d4e3f2,#102a43);border-radius:12px;box-shadow:0 20px 60px rgba(8,24,42,.22);overflow:hidden;}
+    .termination-share-public-head{background:#17324d;color:#fff;padding:18px 22px;display:flex;justify-content:space-between;gap:16px;align-items:center;}
+    .termination-share-public-head strong{font-size:15px;letter-spacing:.03em;}.termination-share-public-head span{display:block;color:#c9d7e5;font-size:10px;margin-top:3px;}
+    .termination-share-public-doc{padding:24px;}.termination-share-public-eyebrow{font-size:10px;color:var(--l89-fg-b5c2cf,#60758a);font-weight:700;letter-spacing:.08em;text-transform:uppercase;}.termination-share-public-title{font-size:27px;font-weight:800;color:var(--l89-fg-d6e3f0,#17324d);margin:6px 0 2px;}.termination-share-public-sub{color:var(--l89-fg-b5c2cf,#60758a);font-size:11px;margin-bottom:18px;}
+    .termination-share-grid{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--l89-line-45525f,#d5dee7);}.termination-share-field{padding:10px 12px;border-right:1px solid var(--l89-line-45525f,#d5dee7);border-bottom:1px solid var(--l89-line-45525f,#d5dee7);}.termination-share-field:nth-child(2n){border-right:0;}.termination-share-field-label{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--l89-fg-b6c2ce,#6b7e90);font-weight:700;}.termination-share-field-value{margin-top:4px;font-size:12px;color:var(--l89-fg-d9e3ed,#1f3347);white-space:pre-wrap;overflow-wrap:anywhere;}
+    .termination-share-section{margin-top:18px;}.termination-share-section-title{background:#17324d;color:#fff;padding:7px 10px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;}.termination-share-box{border:1px solid var(--l89-line-45525f,#d5dee7);border-top:0;padding:13px;font-size:12px;line-height:1.55;white-space:pre-wrap;min-height:30px;}.termination-share-signatures{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;}.termination-share-signature{border:1px solid var(--l89-line-45525f,#d5dee7);padding:12px;min-height:130px;}.termination-share-signature img{display:block;width:100%;height:72px;object-fit:contain;object-position:left bottom;border-bottom:1px solid var(--l89-line-4e5c68,#9aabba);margin-top:10px;}.termination-share-footer{margin-top:20px;color:var(--l89-fg-b6c2ce,#708395);font-size:9px;text-align:center;}
+    @media(max-width:700px){.termination-share-grid,.termination-share-signatures{grid-template-columns:1fr;}.termination-share-field{border-right:0;}.termination-share-public-doc{padding:14px;}.termination-share-public-title{font-size:21px;}}
+
+    .record-share-public-shell {
+      width: min(960px,100%);
+      margin: 0 auto;
+    }
+
+    .record-share-public-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 18px;
+    }
+
+    .record-share-public-mark {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 9px;
+      background: rgba(255,255,255,.035);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .record-share-public-brand strong {
+      font-size: 12px;
+      letter-spacing: .3px;
+    }
+
+    .record-share-public-brand span {
+      display: block;
+      margin-top: 2px;
+      color: rgba(255,255,255,.30);
+      font-size: 9px;
+    }
+
+    .record-share-public-card {
+      padding: 22px;
+      background: #111419;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 15px;
+      box-shadow: 0 22px 70px rgba(0,0,0,.36);
+    }
+
+    .record-share-public-eyebrow {
+      color: rgba(255,255,255,.28);
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+    }
+
+    .record-share-public-title {
+      margin-top: 7px;
+      color: #fff;
+      font-size: 24px;
+      line-height: 1.18;
+      font-weight: 750;
+    }
+
+    .record-share-public-case {
+      margin-top: 7px;
+      color: rgba(255,255,255,.42);
+      font-size: 10px;
+    }
+
+    .record-share-public-meta {
+      display: grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .record-share-public-meta-card {
+      padding: 10px 11px;
+      border: 1px solid rgba(255,255,255,.05);
+      border-radius: 8px;
+      background: rgba(255,255,255,.018);
+    }
+
+    .record-share-public-meta-label {
+      color: rgba(255,255,255,.25);
+      font-size: 7px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .55px;
+    }
+
+    .record-share-public-meta-value {
+      margin-top: 4px;
+      color: rgba(255,255,255,.70);
+      font-size: 10px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .record-share-public-section {
+      margin-top: 18px;
+    }
+
+    .record-share-public-section-title {
+      margin-bottom: 7px;
+      color: rgba(255,255,255,.28);
+      font-size: 8px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+
+    .record-share-public-box p{margin:0 0 9px;}.record-share-public-box ul{margin:8px 0;padding-left:22px;}.record-share-public-box li{margin:4px 0;}.record-share-public-box strong{color:#f1f6fc;}.record-share-public-box em{color:#c6d8eb;}
+    .record-share-public-box {
+      padding: 13px;
+      border: 1px solid rgba(255,255,255,.05);
+      border-radius: 9px;
+      background: rgba(255,255,255,.018);
+      color: rgba(255,255,255,.66);
+      font-size: 11px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .record-share-public-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 23px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.045);
+      color: rgba(255,255,255,.72);
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .record-share-public-status::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--l89-bg-141a2273,rgba(255,255,255,.45));
+    }
+
+    .record-share-public-expiry {
+      margin-top: 17px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(255,255,255,.05);
+      color: rgba(255,255,255,.25);
+      font-size: 8px;
+      line-height: 1.5;
+    }
+
+    .record-share-public-error,
+    .record-share-public-loading {
+      width: min(620px,100%);
+      margin: 14vh auto 0;
+      padding: 22px;
+      text-align: center;
+      background: #111419;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      box-shadow: 0 22px 70px rgba(0,0,0,.36);
+    }
+
+    .record-share-public-error-title {
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .record-share-public-error-text,
+    .record-share-public-loading-text {
+      margin-top: 7px;
+      color: rgba(255,255,255,.35);
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 760px) {
+      .record-share-public-meta {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      #recordShareScreen {
+        padding: 16px 10px 30px;
+      }
+      .record-share-public-card {
+        padding: 16px;
+      }
+      .record-share-public-meta {
+        grid-template-columns: 1fr;
+      }
+      .record-share-public-title {
+        font-size: 20px;
+      }
+    }
+
+
+
+    /* Modal-Aktionen verwenden überall dieselbe Gestaltung. */
+    .fib-global-modal button,
+    .fib-global-modal input,
+    .fib-global-modal textarea {
+      font-family: inherit;
+    }
+
+    /* Personalakte content is mounted inside the same central modal shell. */
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal {width:min(980px,calc(100vw - 32px));min-width:0;max-width:980px;max-height:min(900px,calc(100dvh - 28px));background:var(--l89-bg-171d22,#f4f7fa);border:1px solid var(--l89-line-445360,#d6e0e9);border-radius:14px;box-shadow:0 24px 70px rgba(32,54,76,.20);color:var(--l89-fg-dae2ec,#243447);font-size:12px;contain:layout paint style;}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-header{padding:17px 20px 15px;border-bottom:1px solid var(--l89-line-44515e,#dfe6ed);background:var(--l89-bg-141a22,#fff);}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-title{color:var(--l89-fg-d9e2ed,#172536);font-size:16px;font-weight:700;}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-subtitle{color:var(--l89-fg-b6c1cd,#667587);font-size:11px;}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-body{padding:18px 20px;background:var(--l89-bg-171d22,#f4f7fa);color:var(--l89-fg-dae2ec,#243447);overflow-y:auto;}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-footer{padding:12px 20px;border-top:1px solid var(--l89-line-44515e,#dfe6ed);background:var(--l89-bg-141a22,#fff);}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-close{border-color:var(--l89-line-425261,#d8e2eb);background:var(--l89-bg-171f25,#edf3f8);color:var(--l89-fg-b5c1cf,#5d7084);}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-global-modal-close:hover{background:var(--l89-bg-17212a,#e2edf6);color:var(--l89-fg-d6e3f0,#17324b);}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-modal-button{min-height:32px;border:1px solid var(--l89-line-445362,#cbd7e4);border-radius:7px;background:var(--l89-bg-141a22,#fff);color:var(--l89-fg-dae3ec,#31475d);}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-modal-button:hover{background:var(--l89-bg-141e27,#edf4fa);border-color:var(--l89-line-485664,#b9c9d8);}
+    #fibGlobalModalOverlay.fib-modal-agents-mode .fib-modal-button.primary{background:#2f78b7;border-color:#2f78b7;color:#fff;}
+
+    #fibGlobalModalBody input:not([type="checkbox"]):not([type="radio"]),
+    #fibGlobalModalBody textarea {
+      width: 100%; min-height: 38px; padding: 9px 11px;
+      border: 1px solid var(--l89-line-465260,#cbd5e1); border-radius: 8px;
+      background: var(--l89-bg-141a22,#fff); color: var(--l89-fg-dae2ec,#243447); font: inherit; font-size: 12px; color-scheme: light;
+      outline: none;
+    }
+    #fibGlobalModalBody input:focus, #fibGlobalModalBody textarea:focus { border-color: #4388cf; box-shadow: 0 0 0 3px rgba(67,136,207,.12); }
+    #fibGlobalModalBody input::placeholder, #fibGlobalModalBody textarea::placeholder { color:var(--l89-fg-b7c0cd,#8995a5); }
+    #fibGlobalModalBody select { color:var(--l89-fg-dae2ec,#243447); background:var(--l89-bg-141a22,#fff); border:1px solid var(--l89-line-465260,#cbd5e1); color-scheme:light; }
+    #fibGlobalModalBody select option { color:var(--l89-fg-dae2ec,#243447); background:var(--l89-bg-141a22,#fff); }
+    @media (max-width: 620px) {
+      .fib-global-modal { width: 100%; max-height: calc(100dvh - 20px); }
+      #fibGlobalModalOverlay { padding: 10px; }
+      .fib-global-modal-body { padding: 13px; }
+      .fib-global-modal-footer { padding: 10px 13px; flex-wrap: wrap; }
+    }
+
+
+    /* Phase 3.17 – kompakter schwebender Dienst-Auswahleinschub */
+    .fib-own-status-strip .fib-status-chip { cursor: default; }
+    .fib-own-status-strip .fib-status-chip[data-duty-picker-trigger] { cursor: pointer; transition: border-color .15s, background .15s; }
+    .fib-own-status-strip .fib-status-chip[data-duty-picker-trigger]:hover,
+    .fib-own-status-strip .fib-status-chip[data-duty-picker-trigger]:focus-visible { border-color: #278fc2; background: rgba(13,111,157,.24); outline: none; }
+    .fib-duty-start-button{border:1px solid #287cb5;background:#12649b;color:#fff;border-radius:5px;padding:9px 12px;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;}.fib-duty-start-button:hover{background:#197bb8;}.fib-duty-picker-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-top:1px solid rgba(255,255,255,.08);font-family:inherit;font-size:11px;color:var(--l89-fg-c3d1df,#8da8c3);}.fib-duty-apply{background:#16865f;color:#fff;border:0;border-radius:4px;padding:9px 12px;font-weight:700;cursor:pointer;}.fib-duty-apply:disabled{opacity:.45;cursor:not-allowed;}.fib-duty-picker { position: absolute; z-index: 12000; top: calc(100% + 6px); right: 18px; width: min(540px, calc(100vw - 36px)); max-height: min(72vh, 620px); overflow: hidden; background: #061426; border: 1px solid rgba(67,151,204,.48); border-radius: 7px; box-shadow: 0 16px 38px rgba(0,0,0,.52); color: #dce8f5; }
+    .fib-duty-picker[hidden] { display: none !important; }
+    .fib-duty-picker-head { display:flex; align-items:center; justify-content:space-between; padding: 10px 12px; background:#0b2038; border-bottom:1px solid rgba(255,255,255,.08); font-family:inherit; font-size:13px; }
+    .fib-duty-close { border:0; background:transparent; color:var(--l89-fg-c3d0df,#9fb4cb); font:inherit; font-size:20px; line-height:1; cursor:pointer; padding:0 4px; }
+    .fib-duty-picker-scroll { max-height: calc(min(72vh, 620px) - 42px); overflow-y:auto; overscroll-behavior:contain; padding:9px; }
+    .fib-duty-picker-group { padding:9px; }
+    .fib-duty-picker-label { font-family:inherit; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--l89-fg-c5d1dd,#829ab4); font-weight:750; margin:0 0 7px; }
+    .fib-duty-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+    .fib-duty-option { min-width:0; border:1px solid #086d99; border-radius:4px; padding:7px 8px; text-align:left; color:var(--l89-fg-d1e6f5,#062033); background:#08a6d8; font-family:inherit;font-size:12px;font-weight:600;line-height:1.35; cursor:pointer; overflow-wrap:anywhere; transition:filter .12s,border-color .12s; }
+    .fib-duty-option:hover,.fib-duty-option:focus-visible { filter:brightness(1.12); border-color:var(--l89-line-346374,#a8e8ff); outline:2px solid rgba(56,189,248,.28); }
+    .fib-duty-option[aria-pressed="true"] { box-shadow:inset 0 0 0 2px #e5f7ff; }
+    .fib-duty-options-warm .fib-duty-option { background:#f5b51b; border-color:#d99a0b; color:var(--l89-fg-f3e6d3,#34230a); }
+    .fib-duty-options-warm .fib-duty-option:nth-child(4n), .fib-duty-options-warm .fib-duty-option:nth-child(4n + 1) { background:#f0e94b; border-color:#d4cf38; }
+    @media(max-width:650px) { .fib-duty-picker { right:8px; width:calc(100vw - 16px); max-height:68vh; } .fib-duty-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  </style>
+
+  <script src="/js/cloud-api.js?v=89" defer></script>
+  <script src="/js/notifications.js?v=89" defer></script>
+<script src="/js/assistant-chat-v83.js?v=89" defer></script>
+<script src="/js/document-policy-v85.js?v=89" defer></script>
+<link rel="stylesheet" href="/document-policy-v85.css?v=89">
+<link rel="stylesheet" href="/lspd-v83.css?v=89">
+<link rel="stylesheet" href="/rank-passports-v87.css?v=89">
+<script src="/js/rank-passport-cards-v87.js?v=89" defer></script>
+<script src="/js/personnel-assistant-v81.js?v=89" defer></script>
+<link rel="stylesheet" href="/lspd-personnel-assistant.css?v=89">
+<script src="/js/mdt-rich-text.js?v=89" defer></script>
+<link rel="stylesheet" href="/lspd-design.css?v=89">
+<link rel="stylesheet" href="/lspd-selects.css?v=89">
+<link rel="stylesheet" href="/lspd-page-guide.css?v=89">
+<link rel="stylesheet" href="/lspd-catalogs-v51.css?v=89">
+  <link rel="stylesheet" href="/lspd-workspace.css?v=89">
+
+
+<style id="lspd-duty-light-overrides">
+/* LSPD light treatment for the Leitstellen status strip and duty picker. */
+.fib-own-status-strip{gap:5px!important;}
+.fib-status-chip{
+  min-height:32px!important;
+  padding:4px 9px!important;
+  border:1px solid var(--l89-line-415262,#d6e1eb)!important;
+  border-radius:7px!important;
+  background:var(--l89-bg-141a22,#fff)!important;
+  color:var(--l89-fg-d9e3ed,#29445f)!important;
+  box-shadow:0 1px 3px rgba(24,52,79,.04)!important;
+}
+.fib-status-chip-label{color:var(--l89-fg-b5c1ce,#718399)!important;font-size:8px!important;}
+.fib-status-chip strong{color:var(--l89-fg-d9e3ed,#29445f)!important;font-size:10px!important;}
+.fib-status-chip-call{background:var(--l89-bg-131e27,#eef5fb)!important;border-color:var(--l89-line-3a556b,#c8dced)!important;}
+.fib-status-chip-call .fib-status-chip-label{color:var(--l89-fg-a3c4e1,#2f78b7)!important;}
+.fib-status-chip-ten-code{background:var(--l89-bg-141b23,#f8fafc)!important;}
+.fib-status-chip[data-duty-picker-trigger]:hover,.fib-status-chip[data-duty-picker-trigger]:focus-visible{background:var(--l89-bg-131f28,#edf5fb)!important;border-color:var(--l89-line-3d586f,#a9c7e2)!important;outline:none!important;}
+.fib-duty-start-button,.fib-duty-end-button{
+  min-height:32px!important;
+  padding:0 11px!important;
+  border-radius:7px!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  font-family:inherit!important;
+  cursor:pointer!important;
+  white-space:nowrap!important;
+}
+.fib-duty-start-button{background:#2868a9!important;border-color:#2868a9!important;color:#fff!important;}
+.fib-duty-start-button:hover{background:#1f5f97!important;}
+.fib-duty-end-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-445360,#d5dfe8)!important;color:var(--l89-fg-dba9a9,#a33d3d)!important;box-shadow:0 1px 2px rgba(24,52,79,.04)!important;}
+.fib-duty-end-button:hover{background:var(--l89-bg-141b24,#fff2f2)!important;border-color:var(--l89-line-6b3f3f,#e4b7b7)!important;color:var(--l89-fg-dba9a9,#913737)!important;}
+.fib-duty-end-button[hidden]{display:none!important;}
+
+.fib-duty-picker{
+  background:var(--l89-bg-141a22,#fff)!important;
+  border:1px solid var(--l89-line-425362,#d5e0ea)!important;
+  border-radius:10px!important;
+  box-shadow:0 14px 36px rgba(24,52,79,.16)!important;
+  color:var(--l89-fg-d9e3ed,#29445f)!important;
+}
+.fib-duty-picker-head{
+  padding:10px 12px!important;
+  background:var(--l89-bg-171d22,#f4f7fa)!important;
+  border-bottom:1px solid var(--l89-line-44505d,#e3e9ef)!important;
+  color:var(--l89-fg-d9e3ed,#29445f)!important;
+}
+.fib-duty-picker-head strong{font-size:12px!important;color:var(--l89-fg-d9e3ed,#29445f)!important;}
+.fib-duty-close{background:var(--l89-bg-141a22,#fff)!important;border:1px solid var(--l89-line-445360,#d5dfe8)!important;color:var(--l89-fg-b5c1ce,#718399)!important;border-radius:6px!important;}
+.fib-duty-picker-scroll{padding:9px!important;}
+.fib-duty-picker-group{padding:8px!important;}
+.fib-duty-picker-label{color:var(--l89-fg-b5c1ce,#718399)!important;font-size:9px!important;}
+.fib-duty-option{
+  min-height:34px!important;
+  border:1px solid var(--l89-line-3d5468,#cbdceb)!important;
+  border-radius:6px!important;
+  padding:7px 8px!important;
+  color:var(--l89-fg-d5e3f1,#245b91)!important;
+  background:var(--l89-bg-131e27,#eef5fb)!important;
+  font-size:10px!important;
+  font-weight:750!important;
+}
+.fib-duty-option:hover,.fib-duty-option:focus-visible{filter:none!important;background:var(--l89-bg-14212b,#e2effa)!important;border-color:var(--l89-line-3e5871,#9ebfdf)!important;outline:2px solid rgba(67,136,207,.12)!important;}
+.fib-duty-option[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #8fb8d8!important;background:var(--l89-bg-15222d,#dcecf9)!important;}
+.fib-duty-options-warm .fib-duty-option,.fib-duty-options-warm .fib-duty-option:nth-child(4n),.fib-duty-options-warm .fib-duty-option:nth-child(4n + 1){background:var(--l89-bg-2b2514,#fff6dd)!important;border-color:var(--l89-line-786536,#ead49b)!important;color:var(--l89-fg-f4ead2,#7a5c14)!important;}
+.fib-duty-options-warm .fib-duty-option:hover,.fib-duty-options-warm .fib-duty-option:focus-visible{background:var(--l89-bg-302916,#fff0c8)!important;border-color:var(--l89-line-7c6c3d,#d9bd69)!important;}
+.fib-duty-picker-footer{padding:10px!important;border-top:1px solid var(--l89-line-44505d,#e3e9ef)!important;color:var(--l89-fg-b5c1ce,#718399)!important;}
+.fib-duty-apply{background:#2868a9!important;border:1px solid #2868a9!important;border-radius:6px!important;padding:8px 11px!important;}
+
+
+@media(max-width:900px){
+  .fib-own-status-strip{gap:4px!important;}
+  .fib-status-chip{max-width:155px!important;padding:4px 7px!important;}
+}
+@media(max-width:650px){
+  .fib-own-status-strip{max-width:100%!important;}
+  .fib-status-chip-unit{display:none!important;}
+  .fib-status-chip{max-width:130px!important;}
+}
+</style>
+
+<style id="lspd-duty-reference-final">
+.fib-own-status-strip { gap: 5px !important; }
+.fib-status-chip {
+  min-height: 31px !important;
+  max-width: 190px !important;
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+  background: var(--l89-bg-141a22,#fff) !important;
+  border: 1px solid var(--l89-line-435361,#d5e0e9) !important;
+  color: var(--l89-fg-d9e3ed,#29445f) !important;
+  box-shadow: 0 1px 3px rgba(24,52,79,.035) !important;
+}
+.fib-status-chip-label { color:var(--l89-fg-b5c1ce,#718399) !important; font-size:8px !important; }
+.fib-status-chip strong { color:var(--l89-fg-d9e3ed,#29445f) !important; font-size:10px !important; }
+.fib-status-chip-call { background:var(--l89-bg-131e27,#eef5fb) !important; border-color:var(--l89-line-3a556b,#c8dced) !important; }
+.fib-status-chip-call .fib-status-chip-label { color:var(--l89-fg-a3c4e1,#2f78b7) !important; }
+.fib-status-chip-ten-code { background:var(--l89-bg-141b23,#f7fafc) !important; }
+.fib-status-chip[data-duty-picker-trigger]:hover,
+.fib-status-chip[data-duty-picker-trigger]:focus-visible { background:var(--l89-bg-131f28,#edf5fb) !important; border-color:var(--l89-line-3d586f,#a9c7e2) !important; outline:none !important; }
+.fib-duty-start-button, .fib-duty-end-button {
+  min-height:31px !important;
+  padding:0 10px !important;
+  border-radius:6px !important;
+  font-size:9px !important;
+  font-weight:850 !important;
+  white-space:nowrap !important;
+}
+.fib-duty-start-button { background:#2868a9 !important; border:1px solid #2868a9 !important; color:#fff !important; }
+.fib-duty-start-button:hover { background:#1f5f97 !important; }
+.fib-duty-end-button { background:var(--l89-bg-141a22,#fff) !important; border:1px solid var(--l89-line-674343,#e0bcbc) !important; color:var(--l89-fg-dba9a9,#a33d3d) !important; }
+.fib-duty-end-button:hover { background:var(--l89-bg-141b24,#fff2f2) !important; border-color:var(--l89-line-6f4141,#d99b9b) !important; color:var(--l89-fg-dba9a9,#913737) !important; }
+.fib-duty-end-button[hidden] { display:none !important; }
+.fib-duty-picker {
+  background:var(--l89-bg-141a22,#fff) !important;
+  border:1px solid var(--l89-line-435361,#d5e0e9) !important;
+  border-radius:8px !important;
+  box-shadow:0 16px 40px rgba(24,52,79,.16) !important;
+  color:var(--l89-fg-d9e3ed,#29445f) !important;
+}
+.fib-duty-picker-head { background:var(--l89-bg-171d22,#f4f7fa) !important; border-bottom:1px solid var(--l89-line-44505d,#e3e9ef) !important; }
+.fib-duty-picker-label { color:var(--l89-fg-b5c1ce,#718399) !important; }
+.fib-duty-option { background:var(--l89-bg-131e27,#eef5fb) !important; border-color:var(--l89-line-3d5468,#cbdceb) !important; color:var(--l89-fg-d5e3f1,#245b91) !important; border-radius:5px !important; }
+.fib-duty-option:hover, .fib-duty-option:focus-visible { background:var(--l89-bg-14212b,#e2effa) !important; border-color:var(--l89-line-3e5871,#9ebfdf) !important; }
+.fib-duty-option[aria-pressed="true"] { background:var(--l89-bg-15222d,#dcecf9) !important; box-shadow:inset 0 0 0 2px #8fb8d8 !important; }
+.fib-duty-options-warm .fib-duty-option, .fib-duty-options-warm .fib-duty-option:nth-child(4n), .fib-duty-options-warm .fib-duty-option:nth-child(4n + 1) { background:var(--l89-bg-2b2514,#fff6dd) !important; border-color:var(--l89-line-786536,#ead49b) !important; color:var(--l89-fg-f4ead2,#7a5c14) !important; }
+@media(max-width:900px){ .fib-status-chip { max-width:155px !important; } }
+</style>
+
+<style id="patrol-duty-db-color-overrides">
+.fib-status-chip[data-db-color]{border-color:var(--fib-db-color)!important;}
+.fib-status-chip[data-db-color] strong{color:var(--fib-db-color)!important;}
+</style>
+<link rel="stylesheet" href="/lspd-personnel-v88.css?v=89">
+<link rel="stylesheet" href="/lspd-theme-v89.css?v=89">
+<link rel="stylesheet" href="/dispatch-staffing-v89.css?v=89">
+<script src="/js/dispatch-staffing-v89.js?v=89" defer></script>
+</head>
+
+
+<body>
+
+
+  <!-- =====================================================
+       SESSION LOADING SCREEN
+       ===================================================== -->
+
+  <div
+    id="sessionLoadingScreen"
+    class="session-loading-screen"
+  >
+
+    <div class="session-loading-content">
+
+      <div class="session-loading-logo">
+        <img src="/assets/lspd-logo.png" alt="Los Santos Police Department">
+      </div>
+
+      <div class="session-loading-title">
+        MOBILE DATA TERMINAL
+      </div>
+
+      <div class="session-loading-spinner"></div>
+
+      <div class="session-loading-text">
+        Sitzung wird wiederhergestellt...
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- =====================================================
+       LOGIN SCREEN
+       ===================================================== -->
+
+  <div id="loginScreen">
+
+    <div class="login-wrapper">
+
+      <div class="login-card">
+
+        <div class="login-logo">
+          <img src="/assets/lspd-logo.png" alt="Los Santos Police Department">
+        </div>
+
+        <div class="login-title">
+          Mobile Data Terminal
+        </div>
+
+        <div class="login-subtitle">
+          Los Santos Police Department
+        </div>
+
+
+        <div id="loginView">
+
+          <form
+            id="loginForm"
+            onsubmit="handleLogin(event)"
+          >
+
+            <div class="input-group">
+
+              <label for="username">
+                Benutzername
+              </label>
+
+              <input
+                id="username"
+                type="text"
+                autocomplete="username"
+                placeholder="Benutzername"
+                required
+              >
+
+            </div>
+
+
+            <div class="input-group">
+
+              <label for="password">
+                Passwort
+              </label>
+
+              <input
+                id="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Passwort"
+                required
+              >
+
+            </div>
+
+
+            <button
+              id="loginButton"
+              class="login-button"
+              type="submit"
+            >
+              Anmelden
+            </button>
+
+
+            <button
+              type="button"
+              class="login-secondary-button"
+              onclick="showRegistrationForm()"
+            >
+              Account beantragen
+            </button>
+
+
+            <div
+              id="loginError"
+              class="login-error"
+            ></div>
+
+
+            <div
+              id="loginSuccess"
+              class="login-success"
+            ></div>
+
+          </form>
+
+        </div>
+
+
+        <div id="registrationView">
+
+          <form
+            id="registrationForm"
+            onsubmit="handleRegistration(event)"
+          >
+
+            <div class="input-group">
+
+              <label for="registrationUsername">
+                Benutzername
+              </label>
+
+              <input
+                id="registrationUsername"
+                type="text"
+                autocomplete="username"
+                placeholder="Gewünschter Benutzername"
+                required
+              >
+
+            </div>
+
+
+            <div class="input-group">
+
+              <label for="registrationName">
+                Name
+              </label>
+
+              <input
+                id="registrationName"
+                type="text"
+                autocomplete="name"
+                placeholder="Vor- und Nachname"
+                required
+              >
+
+            </div>
+
+
+            <div class="input-group">
+              <label for="registrationPlayerId">Grand-RP-Spieler-ID</label>
+              <input id="registrationPlayerId" type="text" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" placeholder="Deine Spieler-ID" required>
+            </div>
+
+            <div class="input-group">
+
+              <label for="registrationPassword">
+                Passwort
+              </label>
+
+              <input
+                id="registrationPassword"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Passwort"
+                required
+              >
+
+            </div>
+
+
+            <div class="input-group">
+
+              <label for="registrationPasswordConfirm">
+                Passwort bestätigen
+              </label>
+
+              <input
+                id="registrationPasswordConfirm"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Passwort erneut eingeben"
+                required
+              >
+
+            </div>
+
+
+            <button
+              id="registrationButton"
+              class="login-button"
+              type="submit"
+            >
+              Account beantragen
+            </button>
+
+
+            <div
+              id="registrationError"
+              class="login-error"
+            ></div>
+
+
+            <div class="login-info">
+              Der beantragte Account kann erst nach der Freigabe durch einen Master verwendet werden.
+            </div>
+
+
+            <button
+              type="button"
+              class="login-back-button"
+              onclick="showLoginForm()"
+            >
+              Zurück zur Anmeldung
+            </button>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- =====================================================
+       APPLICATION
+       ===================================================== -->
+
+  <div id="app">
+
+
+    <!-- ===================================================
+         SIDEBAR
+         =================================================== -->
+
+    <aside class="sidebar">
+
+
+      <div class="sidebar-header">
+
+        <div class="brand-icon">
+          <img src="/assets/lspd-logo.png" alt="LSPD">
+        </div>
+
+        <div class="brand-text">
+
+          <div class="brand-title">
+            LSPD MDT
+          </div>
+
+          <div class="brand-subtitle">
+            Mobile Data Terminal
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <nav
+        id="sidebarNav"
+        class="sidebar-nav"
+      ></nav>
+
+
+      <div class="sidebar-user">
+        <div class="lspd-build-version" title="Installierte MDT-Version">MDT v89</div>
+
+        <div
+          class="user-card"
+          onclick="openProfileModal()"
+          title="Mein Profil"
+        >
+
+          <div
+            id="userAvatar"
+            class="user-avatar"
+          >
+            --
+          </div>
+
+          <div class="user-info">
+
+            <div
+              id="userName"
+              class="user-name"
+            >
+              --
+            </div>
+
+            <div
+              id="userRank"
+              class="user-rank"
+            >
+              --
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <button class="logout-button lspd-theme-toggle" type="button" data-lspd-theme-toggle aria-pressed="false">Dunkelmodus</button>
+        <button
+          class="logout-button"
+          type="button"
+          onclick="logoutUser()"
+        >
+          ↪ &nbsp; Abmelden
+        </button>
+
+      </div>
+
+    </aside>
+
+
+    <!-- ===================================================
+         MAIN
+         =================================================== -->
+
+    <main class="main">
+
+      <header class="topbar">
+
+        <div class="lspd-page-heading">
+          <div id="pageTitle" class="page-title">Dashboard</div>
+          <button type="button" class="lspd-theme-quick" data-lspd-theme-toggle aria-label="Zum Dunkelmodus wechseln" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="theme-moon" d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/><g class="theme-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></g></svg><span data-theme-label class="theme-sr-only">Dunkelmodus</span></button>
+          <button type="button" id="lspdPageHelp" hidden title="Kurzanleitung" aria-label="Kurzanleitung öffnen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 1 1 4.9 2.3c-1.6 1-2 1.6-2 3M12 17.5h.01"/></svg></button>
+        </div>
+
+        <div class="fib-own-status-strip" id="fibOwnStatusStrip" aria-label="Eigener Leitstellenstatus" aria-live="polite">
+          <div class="fib-status-chip fib-status-chip-call" data-patrol-topbar-color="callsignType">
+            <span class="fib-status-chip-label">FUNK</span>
+            <strong id="fibTopCallSign">—</strong>
+          </div>
+          <div class="fib-status-chip" data-duty-picker-trigger="activity" data-patrol-topbar-color="location" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+            <span class="fib-status-chip-label">STATUS</span>
+            <strong id="fibTopDutyStatus">Wird geladen</strong>
+          </div>
+          <div class="fib-status-chip fib-status-chip-ten-code" data-patrol-topbar-color="tenCode" data-duty-picker-trigger="tenCode" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+            <span class="fib-status-chip-label">TEN CODE</span>
+            <strong id="fibTopTenCode">Nicht ausgewählt</strong>
+          </div>
+          <div class="fib-status-chip fib-status-chip-unit" data-duty-picker-trigger="location" data-patrol-topbar-color="location" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+            <span class="fib-status-chip-label">EINSATZORT</span>
+            <strong id="fibTopPatrolUnit">Nicht ausgewählt</strong>
+          </div>
+          <div class="fib-status-chip" data-duty-picker-trigger="vehicle" data-patrol-topbar-color="name" tabindex="0" role="button" aria-haspopup="true" aria-expanded="false">
+            <span class="fib-status-chip-label">FAHRZEUG</span>
+            <strong id="fibTopVehicle">Nicht ausgewählt</strong>
+          </div>
+          <button type="button" class="fib-duty-start-button" id="fibDutyStartButton">In Dienst gehen</button>
+          <button type="button" class="fib-duty-end-button" id="fibDutyEndButton" hidden>Außer Dienst</button>
+          <button type="button" id="fibNotificationButton" class="fib-notification-button" aria-label="Benachrichtigungen" aria-expanded="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="fibNotificationCount" hidden>0</span></button>
+          <div class="page-status">
+            <span class="status-dot"></span>
+            System verbunden
+          </div>
+        </div>
+
+      </header>
+
+      <!-- Leitstellen-Diensteinschub: wird ausschließlich auf der Leitstellenseite aktiviert -->
+      <div id="fibDutyPicker" class="fib-duty-picker" hidden aria-label="Dienst- und Einsatzstatus">
+        <div class="fib-duty-picker-head">
+          <strong>Eigener Dienststatus</strong>
+          <button type="button" id="fibDutyPickerClose" class="fib-duty-close" aria-label="Auswahl schließen">×</button>
+        </div>
+        <div class="fib-duty-picker-group">
+          <div class="fib-duty-picker-label">Einsatzort / Gebiet</div>
+          <div class="fib-duty-options" id="fibDutyLocations"></div>
+        </div>
+        <div class="fib-duty-picker-group">
+          <div class="fib-duty-picker-label">Tätigkeit / Status</div>
+          <div class="fib-duty-options fib-duty-options-warm" id="fibDutyActivities"></div>
+        </div>
+        <div class="fib-duty-picker-group">
+          <div class="fib-duty-picker-label">Fahrzeug</div>
+          <div class="fib-duty-options" id="fibDutyVehicles"></div>
+        </div>
+        <div class="fib-duty-picker-footer"><span id="fibDutySelectionHint">Einsatzort, Tätigkeit und Fahrzeug auswählen.</span><button type="button" id="fibDutyApply" class="fib-duty-apply">Status übernehmen</button></div>
+      </div>
+
+      <div
+        id="pageContainer"
+        class="content"
+      >
+
+        <div class="page-loading">
+          Lade MDT...
+        </div>
+
+      </div>
+
+    </main>
+
+  </div>
+
+
+  <!-- =====================================================
+       PROFILE MODAL
+       ===================================================== -->
+
+  <div
+    id="profileModal"
+    onclick="handleProfileModalBackdrop(event)"
+  >
+
+    <div class="profile-modal">
+
+      <div class="profile-modal-header">
+
+        <div>
+
+          <div class="profile-modal-title">
+            Mein Profil
+          </div>
+
+          <div class="profile-modal-subtitle">
+            Persönliche Kontoeinstellungen
+          </div>
+
+        </div>
+
+
+        <button
+          type="button"
+          class="profile-close"
+          onclick="closeProfileModal()"
+        >
+          ×
+        </button>
+
+      </div>
+
+
+      <div class="profile-modal-body">
+
+
+        <div class="profile-overview">
+
+          <div
+            id="profileLargeAvatar"
+            class="profile-large-avatar"
+          >
+            --
+          </div>
+
+
+          <div class="profile-overview-info">
+
+            <div
+              id="profileOverviewName"
+              class="profile-overview-name"
+            >
+              Benutzer
+            </div>
+
+            <div
+              id="profileOverviewRank"
+              class="profile-overview-rank"
+            >
+              Kein Rang
+            </div>
+
+            <div
+              id="profileOverviewUsername"
+              class="profile-overview-username"
+            >
+              @—
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="profile-section">
+
+          <div class="profile-section-title">
+            Profilbild
+          </div>
+
+
+          <div class="profile-image-actions">
+
+            <button
+              type="button"
+              class="profile-button primary"
+              onclick="selectProfileImage()"
+            >
+              Bild hochladen
+            </button>
+
+
+            <button
+              type="button"
+              class="profile-button danger"
+              onclick="removeProfileImage()"
+            >
+              Bild entfernen
+            </button>
+
+          </div>
+
+
+          <input
+            id="profileImageInput"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            style="display:none"
+            onchange="handleProfileImageSelected(event)"
+          >
+
+        </div>
+
+
+        <div class="profile-divider"></div>
+
+
+        <div class="profile-section">
+
+          <div class="profile-section-title">
+            Passwort ändern
+          </div>
+
+
+          <div class="profile-password-grid">
+
+            <div class="profile-input-group">
+
+              <label for="profileCurrentPassword">
+                Aktuelles Passwort
+              </label>
+
+              <input
+                id="profileCurrentPassword"
+                class="profile-input"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Aktuelles Passwort"
+              >
+
+            </div>
+
+
+            <div class="profile-input-group">
+
+              <label for="profileNewPassword">
+                Neues Passwort
+              </label>
+
+              <input
+                id="profileNewPassword"
+                class="profile-input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Neues Passwort"
+              >
+
+            </div>
+
+
+            <div class="profile-input-group">
+
+              <label for="profileConfirmPassword">
+                Neues Passwort bestätigen
+              </label>
+
+              <input
+                id="profileConfirmPassword"
+                class="profile-input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Neues Passwort bestätigen"
+              >
+
+            </div>
+
+          </div>
+
+
+          <button
+            id="profilePasswordButton"
+            type="button"
+            class="profile-button primary"
+            onclick="changeOwnPassword()"
+          >
+            Passwort ändern
+          </button>
+
+
+          <div
+            id="profilePasswordMessage"
+            class="profile-message"
+          ></div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+
+  <!-- =====================================================
+       JAVASCRIPT
+       ===================================================== -->
+
+  <script>
+
+
+    /* =====================================================
+       GLOBAL STATE
+       ===================================================== */
+
+    let sessionToken = null;
+    window.__fibSessionReady = false;
+    window.addEventListener("fib-mdt:session-invalid", event=>{
+      clearSession();showLogin();hideSessionLoadingScreen();
+      showLoginError(event.detail?.message || "Deine Sitzung ist abgelaufen. Bitte erneut anmelden.");
+    });
+
+    let currentUser = null;
+
+    let myPermissions = [];
+    let myDepartmentPermissions = [];
+    let myDepartmentScopedPermissions = [];
+    let myDepartment = "";
+
+    let isMaster = false;
+
+    let currentPage = null;
+
+    /*
+     * Die tatsächlich gerenderte Page.
+     */
+
+    let currentLoadedPageFile = null;
+
+    /*
+     * Gibt an, ob aktuell ein Page-Request läuft.
+     */
+
+    let pageLoadInProgress = false;
+
+    /*
+     * Jeder neue Request bekommt eine neue ID.
+     *
+     * Dadurch können verspätete Antworten alter
+     * Requests sicher verworfen werden.
+     */
+
+    let pageRequestId = 0;
+
+
+    /* =====================================================
+       LIVE SESSION SYNCHRONISATION
+       ===================================================== */
+
+    const SESSION_SYNC_INTERVAL =
+      60 * 1000;
+
+
+    let sessionSyncInterval = null;
+
+    let sessionSyncRunning = false;
+
+
+    /* =====================================================
+       GLOBAL DATA CACHE
+       ===================================================== */
+
+    const PATROLS_CACHE_DURATION =
+      60 * 1000;
+
+
+    /*
+     * WICHTIG:
+     *
+     * Hier werden ausschließlich Daten-Caches
+     * gehalten.
+     *
+     * Es gibt KEINEN DOM/Page-Cache mehr.
+     */
+
+    window.fibCache = {
+
+      patrols: {
+        data: null,
+        timestamp: 0
+      },
+
+      patrolUsers: {
+        data: null,
+        timestamp: 0
+      },
+
+      fines: {
+        data: null
+      }
+
+    };
+
+
+    /* =====================================================
+       PATROLS CACHE
+       ===================================================== */
+
+    function isPatrolCacheValid(
+      timestamp
+    ) {
+
+      return (
+        timestamp > 0 &&
+        Date.now() -
+          timestamp <
+          PATROLS_CACHE_DURATION
+      );
+
+    }
+
+
+    function clearPatrolsCache() {
+
+      window.fibCache.patrols.data =
+        null;
+
+      window.fibCache.patrols.timestamp =
+        0;
+
+    }
+
+
+    function clearPatrolUsersCache() {
+
+      window.fibCache.patrolUsers.data =
+        null;
+
+      window.fibCache.patrolUsers.timestamp =
+        0;
+
+    }
+
+
+    function clearAllPatrolsCache() {
+
+      clearPatrolsCache();
+
+      clearPatrolUsersCache();
+
+    }
+
+
+    /* =====================================================
+       NAVIGATION DEFINITION
+       ===================================================== */
+
+const NAV_ICON_PATHS = {"command-center":"M3 3h18v18H3z M7 16v-4 M12 16V7 M17 16v-6 M6 18h12","academy-pass":"M5 3h14v18H5z M8 8l2 2 3-3 M8 14l2 2 3-3 M15 9h2 M15 15h2", "dashboard": "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", "patrols": "M4 13l2-6h12l2 6v6h-3v-2H7v2H4z M4 13h16 M7 15h1 M16 15h1", "announcements": "M3 10v4h4l10 5V5L7 10z M7 14l2 6h3l-2-5 M20 9v6", "calendar": "M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M7 14h2 M13 14h2 M7 17h2", "vacations": "M3 5h18v16H3z M3 10h18 M7 3v4 M17 3v4 M8 16l2 2 5-5", "officers": "M3 4h18v16H3z M8 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M5 17c0-4 6-4 6 0 M14 9h4 M14 13h4 M14 17h3", "uniform-catalog": "M8 3l4 3 4-3 5 4-3 5-2-1v10H8V11l-2 1-3-5z", "armory": "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M9 12l2 2 4-4", "organization": "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4", "regulations": "M3 5c4-2 7-1 9 1 2-2 5-3 9-1v15c-4-2-7-1-9 1-2-2-5-3-9-1z M12 6v15", "academy": "M2 9l10-5 10 5-10 5z M6 11v6l6 3 6-3v-6 M22 9v7", "academy-documents": "M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h8", "academy-tests": "M6 4h12v17H6z M9 4V2h6v2 M9 11l2 2 4-4 M9 17h6", "academy-results": "M4 3h16v18H4z M8 17v-4 M12 17V8 M16 17v-7", "wanted": "M12 3l9 17H3z M12 9v4 M12 16h.01", "warrants": "M6 3h12v18H6z M9 7h6 M9 11h6 M9 15h3 M16 16l2 2 3-3", "records": "M3 6h7l2 3h9v12H3z M3 6V3h8l2 3h7", "fines": "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h4 M8 18h6", "ifines": "M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M12 8v5 M12 16h.01", "vehicle-catalog": "M3 11l3-6h12l3 6v7H3z M3 11h18 M6 15h2 M16 15h2 M5 18v3 M19 18v3", "lawyers": "M12 3v18 M5 6h14 M5 6l-3 7h6z M19 6l-3 7h6z M8 21h8", "gangs": "M10 3h4 M11 3v6l-6 10h14L13 9V3 M8 15h8", "bonuses": "M3 5h18v14H3z M3 9h18 M7 15h3 M15 15h3", "system": "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z", "logs": "M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h8 M8 18h5", "duty-history": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7v5l3 2", "workspace": "M3 8h18v13H3z M8 8V4h8v4 M3 13h18 M10 13v2h4v-2", "applications": "M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h4 M15 16l2 2 4-4"};
+function navIcon(id){return `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${NAV_ICON_PATHS[id]||NAV_ICON_PATHS.records}"/></svg>`;}
+const NAVIGATION = [
+  {
+    "section": "Übersicht",
+    "items": [
+      {
+        "id": "dashboard",
+        "title": "Dashboard",
+        "permission": "dashboard.view",
+        "file": "Page_Dashboard"
+      },
+      {"id":"command-center","title":"High Command Center","permission":"command.view","file":"Page_CommandCenter"},
+      {
+        "id": "announcements",
+        "title": "Bekanntmachungen",
+        "permission": "announcements.view",
+        "file": "Page_Announcements"
+      },
+      {
+        "id": "calendar",
+        "title": "Kalender",
+        "permission": "",
+        "file": "Page_Calendar"
+      }
+    ]
+  },
+  {
+    "section": "Einsatz & Ermittlungen",
+    "items": [
+      {
+        "id": "patrols",
+        "title": "Leitstelle",
+        "permission": "patrols.view",
+        "file": "Page_Patrols"
+      },
+      {
+        "id": "wanted",
+        "title": "BOLO",
+        "permission": "wanted.view",
+        "file": "Page_Wanted"
+      },
+      {
+        "id": "warrants",
+        "title": "Haftbefehle",
+        "permission": "warrants.view",
+        "file": "Page_Warrants"
+      },
+      {
+        "id": "records",
+        "title": "Akten & Berichte",
+        "permission": "records.view",
+        "file": "Page_Records"
+      },
+      {
+        "id": "gangs",
+        "title": "Beweise gegen Gangs",
+        "permission": "gangs.evidence.view",
+        "requireDepartmentGrant": true,
+        "file": "Page_Gangs"
+      }
+    ]
+  },
+  {
+    "section": "Recht & Vorschriften",
+    "items": [
+      {
+        "id": "regulations",
+        "title": "Dienstvorschriften",
+        "permission": "regulations.view",
+        "file": "Page_Regulations"
+      },
+      {
+        "id": "fines",
+        "title": "Bußgeldkatalog",
+        "permission": "fines.view",
+        "file": "Page_Fines"
+      },
+      {
+        "id": "ifines",
+        "title": "Interner Bußgeldkatalog",
+        "permission": "ifines.view",
+        "file": "Page_IFines"
+      },
+      {
+        "id": "lawyers",
+        "title": "Anwaltskammer",
+        "permission": "lawyers.view",
+        "file": "Page_Lawyers"
+      }
+    ]
+  },
+  {
+    "section": "Personal & Organisation",
+    "items": [
+      {
+        "id": "workspace",
+        "title": "Meine Abteilung",
+        "permission": "workspace.view",
+        "file": "Page_Workspace"
+      },
+      {
+        "id": "officers",
+        "title": "Personalakte",
+        "permission": "officers.view",
+        "file": "Page_Agents"
+      },
+      {
+        "id": "duty-history",
+        "title": "Dienstzeiten",
+        "permission": "duty.view",
+        "permissions": [
+          "duty.view",
+          "duty.manage"
+        ],
+        "file": "Page_DutyHistory"
+      },
+      {
+        "id": "vacations",
+        "title": "Urlaubsanträge",
+        "permission": "vacations.view",
+        "file": "Page_Vacations"
+      },
+      {
+        "id": "applications",
+        "title": "Antragszentrum",
+        "permission": "applications.view",
+        "file": "Page_Applications"
+      },
+      {
+        "id": "organization",
+        "title": "Organigramm",
+        "permission": "",
+        "file": "Page_Organization"
+      }
+    ]
+  },
+  {
+    "section": "Ausrüstung & Fuhrpark",
+    "items": [
+      {
+        "id": "uniform-catalog",
+        "title": "Dienstkleidung",
+        "permission": "uniforms.view",
+        "file": "Page_UniformCatalog"
+      },
+      {
+        "id": "armory",
+        "title": "Waffenkammer & Ausrüstung",
+        "permission": "armory.view",
+        "file": "Page_Armory"
+      },
+      {
+        "id": "vehicle-catalog",
+        "title": "Fahrzeugkatalog",
+        "permission": "vehicles.view",
+        "file": "Page_VehicleCatalog"
+      }
+    ]
+  },
+  {
+    "section": "Police Academy",
+    "items": [
+      {
+        "id": "academy",
+        "title": "Übersicht",
+        "permission": "academy.view",
+        "file": "Page_Academy"
+      },
+      {"id":"academy-pass","title":"Ausbildungspässe","permission":"academy.view","file":"Page_AcademyPass"},
+      {
+        "id": "academy-documents",
+        "title": "Schulungsunterlagen",
+        "permission": "academy.view",
+        "file": "Page_AcademyDocuments"
+      },
+      {
+        "id": "academy-tests",
+        "title": "Prüfungen & Eignungstests",
+        "permission": "academy.view",
+        "file": "Page_AcademyTests"
+      },
+      {
+        "id": "academy-results",
+        "title": "Ergebnisse",
+        "permission": "academy.view",
+        "file": "Page_AcademyResults"
+      }
+    ]
+  },
+  {
+    "section": "Finanzen",
+    "items": [
+      {
+        "id": "bonuses",
+        "title": "Bonusauszahlungen",
+        "permissions": [
+          "bonuses.view",
+          "accounting.view"
+        ],
+        "file": "Page_Bonuses"
+      }
+    ]
+  },
+  {
+    "section": "System",
+    "items": [
+      {
+        "id": "system",
+        "title": "Systemverwaltung",
+        "permission": null,
+        "masterOnly": true,
+        "file": "Page_System"
+      },
+      {
+        "id": "logs",
+        "title": "Logs",
+        "permission": "logs.view",
+        "file": "Page_Logs"
+      }
+    ]
+  }
+];
+
+
+    /* =====================================================
+       APPLICATION INITIALIZATION
+       ===================================================== */
+
+    document.addEventListener(
+      "DOMContentLoaded",
+      initializeApp
+    );
+
+
+    function initializeApp() {
+
+      const storedToken =
+        sessionStorage.getItem(
+          "fib_mdt_session"
+        );
+
+
+      if (
+        !storedToken
+      ) {
+
+        showLogin();
+
+        hideSessionLoadingScreen();
+
+        return;
+
+      }
+
+
+      sessionToken =
+        storedToken;
+
+
+      validateStoredSession();
+
+    }
+
+
+    /* =====================================================
+       SESSION VALIDATION
+       ===================================================== */
+
+    function validateStoredSession() {
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          user => {
+
+            if (
+              !user
+            ) {
+
+              clearSession();
+
+              showLogin();
+
+              hideSessionLoadingScreen();
+
+              return;
+
+            }
+
+
+            currentUser =
+              user;
+
+
+            loadPermissions();
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            console.error(
+              "Fehler bei der Sitzungsprüfung:",
+              error
+            );
+
+
+            clearSession();
+
+            showLogin();
+
+            hideSessionLoadingScreen();
+
+          }
+        )
+
+        .getCurrentUser(
+          sessionToken
+        );
+
+    }
+
+
+    /* =====================================================
+       LOGIN
+       ===================================================== */
+
+    function handleLogin(
+      event
+    ) {
+
+      event.preventDefault();
+
+
+      const username =
+        document
+          .getElementById(
+            "username"
+          )
+          .value
+          .trim();
+
+
+      const password =
+        document
+          .getElementById(
+            "password"
+          )
+          .value;
+
+
+      const button =
+        document.getElementById(
+          "loginButton"
+        );
+
+
+      hideLoginError();
+      hideLoginSuccess();
+
+
+      if (
+        !username ||
+        !password
+      ) {
+
+        return;
+
+      }
+
+
+      button.disabled =
+        true;
+
+
+      button.textContent =
+        "Anmeldung läuft...";
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          result => {
+
+            button.disabled =
+              false;
+
+
+            button.textContent =
+              "Anmelden";
+
+
+            if (
+              !result ||
+              result.success !== true ||
+              !result.token
+            ) {
+
+              showLoginError(
+                result &&
+                result.message
+                  ? result.message
+                  : "Anmeldung fehlgeschlagen."
+              );
+
+
+              return;
+
+            }
+
+
+            sessionToken =
+              result.token;
+
+
+            currentUser =
+              result.user;
+
+
+            sessionStorage.setItem(
+              "fib_mdt_session",
+              sessionToken
+            );
+
+
+            loadPermissions();
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            button.disabled =
+              false;
+
+
+            button.textContent =
+              "Anmelden";
+
+
+            showLoginError(
+              error &&
+              error.message
+                ? error.message
+                : "Anmeldung fehlgeschlagen."
+            );
+
+          }
+        )
+
+        .login(
+          username,
+          password
+        );
+
+    }
+
+
+    /* =====================================================
+       ACCOUNT REGISTRATION
+       ===================================================== */
+
+    function showRegistrationForm() {
+
+      const loginView =
+        document.getElementById(
+          "loginView"
+        );
+
+      const registrationView =
+        document.getElementById(
+          "registrationView"
+        );
+
+
+      if (loginView) {
+        loginView.style.display = "none";
+      }
+
+      if (registrationView) {
+        registrationView.style.display = "block";
+      }
+
+
+      clearRegistrationError();
+      hideLoginError();
+      hideLoginSuccess();
+
+
+      setTimeout(
+        () => {
+
+          const input =
+            document.getElementById(
+              "registrationUsername"
+            );
+
+          if (input) {
+            input.focus();
+          }
+
+        },
+        50
+      );
+
+    }
+
+
+    function showLoginForm() {
+
+      const loginView =
+        document.getElementById(
+          "loginView"
+        );
+
+      const registrationView =
+        document.getElementById(
+          "registrationView"
+        );
+
+
+      if (registrationView) {
+        registrationView.style.display = "none";
+      }
+
+      if (loginView) {
+        loginView.style.display = "block";
+      }
+
+
+      clearRegistrationError();
+      hideLoginError();
+      hideLoginSuccess();
+
+      clearRegistrationFields();
+
+
+      setTimeout(
+        () => {
+
+          const input =
+            document.getElementById(
+              "username"
+            );
+
+          if (input) {
+            input.focus();
+          }
+
+        },
+        50
+      );
+
+    }
+
+
+    function clearRegistrationFields() {
+
+      [
+        "registrationUsername",
+        "registrationName",
+        "registrationPlayerId",
+        "registrationPassword",
+        "registrationPasswordConfirm"
+      ].forEach(
+        id => {
+
+          const element =
+            document.getElementById(id);
+
+          if (element) {
+            element.value = "";
+          }
+
+        }
+      );
+
+    }
+
+
+    function clearRegistrationError() {
+
+      const element =
+        document.getElementById(
+          "registrationError"
+        );
+
+      if (!element) {
+        return;
+      }
+
+      element.textContent = "";
+      element.style.display = "none";
+
+    }
+
+
+    function showRegistrationError(
+      message
+    ) {
+
+      const element =
+        document.getElementById(
+          "registrationError"
+        );
+
+      if (!element) {
+        return;
+      }
+
+      element.textContent =
+        message ||
+        "Der Account konnte nicht beantragt werden.";
+
+      element.style.display = "block";
+
+    }
+
+
+    function showLoginSuccess(
+      message
+    ) {
+
+      const element =
+        document.getElementById(
+          "loginSuccess"
+        );
+
+      if (!element) {
+        return;
+      }
+
+      element.textContent =
+        message ||
+        "Die Aktion wurde erfolgreich ausgeführt.";
+
+      element.style.display = "block";
+
+    }
+
+
+    function hideLoginSuccess() {
+
+      const element =
+        document.getElementById(
+          "loginSuccess"
+        );
+
+      if (!element) {
+        return;
+      }
+
+      element.textContent = "";
+      element.style.display = "none";
+
+    }
+
+
+    function handleRegistration(
+      event
+    ) {
+
+      event.preventDefault();
+
+
+      const username =
+        document
+          .getElementById(
+            "registrationUsername"
+          )
+          ?.value
+          .trim() ||
+        "";
+
+      const name =
+        document
+          .getElementById(
+            "registrationName"
+          )
+          ?.value
+          .trim() ||
+        "";
+
+      const password =
+        document
+          .getElementById(
+            "registrationPassword"
+          )
+          ?.value ||
+        "";
+
+      const passwordConfirm =
+        document
+          .getElementById(
+            "registrationPasswordConfirm"
+          )
+          ?.value ||
+        "";
+
+      const button =
+        document.getElementById(
+          "registrationButton"
+        );
+
+
+      clearRegistrationError();
+      const playerId = (document.getElementById("registrationPlayerId")?.value || "").trim();
+      if (!/^[0-9]{1,15}$/.test(playerId) || !/[1-9]/.test(playerId)) {showRegistrationError("Bitte eine gültige Spieler-ID eingeben.");return;}
+
+      if (!username) {
+        showRegistrationError(
+          "Bitte einen Benutzernamen eingeben."
+        );
+        return;
+      }
+
+      if (!name) {
+        showRegistrationError(
+          "Bitte einen Namen eingeben."
+        );
+        return;
+      }
+
+      if (!password) {
+        showRegistrationError(
+          "Bitte ein Passwort eingeben."
+        );
+        return;
+      }
+
+      if (
+        password !==
+        passwordConfirm
+      ) {
+        showRegistrationError(
+          "Die eingegebenen Passwörter stimmen nicht überein."
+        );
+        return;
+      }
+
+
+      if (button) {
+        button.disabled = true;
+        button.textContent =
+          "Account wird beantragt...";
+      }
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          result => {
+
+            if (button) {
+              button.disabled = false;
+              button.textContent =
+                "Account beantragen";
+            }
+
+
+            if (
+              !result ||
+              result.success !== true
+            ) {
+
+              showRegistrationError(
+                result?.message ||
+                  "Der Account konnte nicht beantragt werden."
+              );
+
+              return;
+
+            }
+
+
+            showLoginForm();
+
+            showLoginSuccess(
+              result.message ||
+                "Der Account wurde beantragt. Ein Master muss ihn vor der ersten Anmeldung freigeben."
+            );
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            if (button) {
+              button.disabled = false;
+              button.textContent =
+                "Account beantragen";
+            }
+
+
+            showRegistrationError(
+              error?.message ||
+                "Der Account konnte nicht beantragt werden."
+            );
+
+          }
+        )
+
+        .requestAccount(
+          username,
+          name,
+          password,
+          playerId
+        );
+
+    }
+
+
+    /* =====================================================
+       LOAD PERMISSIONS
+       ===================================================== */
+
+    function loadPermissions() {
+
+      if (
+        !sessionToken
+      ) {
+
+        showLogin();
+
+        hideSessionLoadingScreen();
+
+        return;
+
+      }
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          result => {
+
+            if (
+              !result
+            ) {
+
+              clearSession();
+
+              showLogin();
+
+              hideSessionLoadingScreen();
+
+              return;
+
+            }
+
+
+            isMaster =
+              result.master === true;
+
+
+            myPermissions =
+              Array.isArray(result.permissions)
+                ? result.permissions
+                : [];
+            myDepartmentPermissions =
+              Array.isArray(result.departmentPermissions)
+                ? result.departmentPermissions
+                : [];
+            myDepartmentScopedPermissions =
+              Array.isArray(result.departmentScopedPermissions)
+                ? result.departmentScopedPermissions
+                : [];
+            myDepartment = String(result.department || "");
+
+
+            window.__fibSessionReady = true;
+            showApplication();
+
+            buildSidebar();
+            window.dispatchEvent(new CustomEvent("fib-mdt:session-ready"));
+
+            updateUserInterface();
+
+            /*
+             * Ab jetzt regelmäßig prüfen, ob sich
+             * Accountstatus, Rang, Masterstatus oder
+             * Berechtigungen geändert haben.
+             */
+            startSessionSync();
+
+            /* Google-Sheets-Daten im Hintergrund nacheinander vorladen.
+             * Die Bridge erhält immer nur einen Import gleichzeitig.
+             * Erfolgreiche Antworten landen im zentralen CloudApi-Cache.
+             */
+            // Reference data is loaded only when the corresponding page is opened.
+
+            /* Personalverwaltung bereits nach erfolgreicher Anmeldung
+             * im Hintergrund laden. Beim späteren Öffnen greift agents.html
+             * auf den zentralen CloudApi-Cache zu.
+             */
+            // Personnel data is loaded only when the personnel page is opened.
+
+            navigateTo(
+              "dashboard"
+            );
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            console.error(
+              "Fehler beim Laden der Berechtigungen:",
+              error
+            );
+
+
+            clearSession();
+
+
+            showLogin();
+
+
+            showLoginError(
+              error &&
+              error.message
+                ? error.message
+                : "Berechtigungen konnten nicht geladen werden."
+            );
+
+            hideSessionLoadingScreen();
+
+          }
+        )
+
+        .getMyPermissions(
+          sessionToken
+        );
+
+    }
+
+
+    /* =====================================================
+       GOOGLE-SHEETS HINTERGRUND-VORLADUNG
+       ===================================================== */
+
+    let googleSheetPreloadStarted = false;
+
+    function preloadGoogleSheetData() {
+
+      if (!sessionToken || googleSheetPreloadStarted || typeof window.runServer !== "function") {
+        return;
+      }
+
+      googleSheetPreloadStarted = true;
+      const token = sessionToken;
+      const tasks = ["getWarrants", "getLawyers", "getFines"];
+
+      (async () => {
+        for (const method of tasks) {
+          // Bei einem zwischenzeitlichen Logout/Accountwechsel keine weiteren
+          // Anfragen mit dem alten Sitzungstoken an die Sheets-Bridge senden.
+          if (token !== sessionToken) return;
+
+          try {
+            await window.runServer(method, token);
+          } catch (error) {
+            // Ein fehlgeschlagener Import darf die übrigen Vorladungen nicht blockieren.
+            console.warn(`[LSPD MDT] Hintergrund-Vorladung für ${method} fehlgeschlagen. Die Seite lädt die Daten bei Bedarf selbst.`, error);
+          }
+        }
+      })().catch(error => {
+        console.warn("[LSPD MDT] Hintergrund-Vorladung konnte nicht abgeschlossen werden:", error);
+      });
+    }
+
+
+    /* =====================================================
+       PERMISSION CHECK
+       ===================================================== */
+
+    function hasPermission(
+      permission
+    ) {
+
+      if (
+        isMaster
+      ) {
+
+        return true;
+
+      }
+
+
+      if (
+        !permission
+      ) {
+
+        return false;
+
+      }
+
+
+      if (!myPermissions.includes(permission)) {
+        return false;
+      }
+
+      if (myDepartmentScopedPermissions.includes(permission)) {
+        return myDepartmentPermissions.includes(permission);
+      }
+
+      return true;
+
+    }
+
+
+    /* =====================================================
+       NAVIGATION ACCESS
+       ===================================================== */
+
+    function canAccessNavigation(
+      item
+    ) {
+
+      if (
+        !item
+      ) {
+
+        return false;
+
+      }
+
+
+      if (
+        isMaster
+      ) {
+
+        return true;
+
+      }
+
+
+      if (item.requireDepartmentGrant && !myDepartmentPermissions.includes(item.permission)) return false;
+
+      if (
+        item.masterOnly
+      ) {
+
+        return false;
+
+      }
+
+
+      if (
+        Array.isArray(item.permissions) &&
+        item.permissions.length
+      ) {
+
+        return item.permissions.some(
+          permission =>
+            hasPermission(permission)
+        );
+
+      }
+
+
+      if (
+        !item.permission
+      ) {
+
+        return true;
+
+      }
+
+
+      return hasPermission(
+        item.permission
+      );
+
+    }
+
+
+    /* =====================================================
+       BUILD SIDEBAR
+       ===================================================== */
+
+    window.LSPDNavigation86 = {
+      items: () => NAVIGATION.flatMap(group => group.items.filter(canAccessNavigation).map(item => ({id:item.id,title:item.id==='academy'?'Police Academy':item.title,section:group.section}))),
+      user: () => window.__fibSessionReady ? String(currentUser?.id || '') : '',
+      page: () => currentPage,
+      go: page => navigateTo(page),
+      icon: page => navIcon(page),
+      loaded: () => !pageLoadInProgress
+    };
+    function buildSidebar() {
+
+      const nav =
+        document.getElementById(
+          "sidebarNav"
+        );
+
+
+      if (
+        !nav
+      ) {
+
+        return;
+
+      }
+
+
+      nav.innerHTML =
+        "";
+
+
+      NAVIGATION.forEach(
+        section => {
+
+          const visibleItems =
+            section.items.filter(
+              item =>
+                canAccessNavigation(
+                  item
+                )
+            );
+
+
+          if (
+            !visibleItems.length
+          ) {
+
+            return;
+
+          }
+
+
+          const sectionElement =
+            document.createElement(
+              "div"
+            );
+
+
+          sectionElement.className =
+            "nav-section";
+
+
+          const sectionTitle =
+            document.createElement(
+              "div"
+            );
+
+
+          sectionTitle.className =
+            "nav-section-title";
+
+
+          sectionTitle.textContent =
+            section.section;
+
+
+          sectionElement.appendChild(
+            sectionTitle
+          );
+
+
+          visibleItems.forEach(
+            item => {
+
+              const button =
+                document.createElement(
+                  "button"
+                );
+
+
+              button.type =
+                "button";
+
+
+              button.className =
+                "nav-item";
+
+
+              button.dataset.page =
+                item.id;
+
+
+              button.title =
+                item.title;
+              button.setAttribute("aria-label",item.title);
+
+
+              button.innerHTML = `
+
+                <span class="nav-icon">
+                  ${navIcon(item.id)}
+                </span>
+
+                <span class="nav-label">
+                  ${escapeHtml(item.title)}
+                </span>
+
+              `;
+
+
+              button.addEventListener(
+                "click",
+                () =>
+                  navigateTo(
+                    item.id
+                  )
+              );
+
+
+              sectionElement.appendChild(
+                button
+              );
+
+            }
+          );
+
+
+          nav.appendChild(
+            sectionElement
+          );
+
+        }
+      );
+
+    }
+
+
+    /* =====================================================
+       NAVIGATE
+       ===================================================== */
+
+    function navigateTo(
+      pageId
+    ) {
+
+      const item =
+        findNavigationItem(
+          pageId
+        );
+
+
+      if (
+        !item
+      ) {
+
+        showPageError(
+          "Die angeforderte Seite existiert nicht."
+        );
+
+        return;
+
+      }
+
+
+      if (
+        !canAccessNavigation(
+          item
+        )
+      ) {
+
+        showPageError(
+          "Du besitzt keine Berechtigung für diese Seite."
+        );
+
+        return;
+
+      }
+
+
+      /*
+       * Nur dann nichts tun, wenn diese Page
+       * wirklich bereits vollständig gerendert
+       * wurde und gerade kein Load läuft.
+       *
+       * Das ist wichtig:
+       *
+       * Beim Wechsel A → B → A darf A NICHT
+       * einfach als "bereits geladen" betrachtet
+       * werden, während B noch auf Antwort wartet.
+       */
+
+      if (
+        currentPage === pageId &&
+        currentLoadedPageFile === item.file &&
+        !pageLoadInProgress
+      ) {
+
+        document
+          .querySelectorAll(
+            ".nav-item"
+          )
+          .forEach(
+            button => {
+
+              button.classList.toggle(
+                "active",
+                button.dataset.page ===
+                  pageId
+              );
+
+            }
+          );
+
+
+        const samePageTitle =
+          document.getElementById(
+            "pageTitle"
+          );
+
+
+        if (
+          samePageTitle
+        ) {
+
+          samePageTitle.textContent =
+            item.title;
+
+        }
+
+
+        return;
+
+      }
+
+
+      /*
+       * Neue Page setzen.
+       */
+
+      currentPage =
+        pageId;
+
+      window.fibCollapseSidebar?.();
+      window.dispatchEvent(new CustomEvent("fib-mdt:navigated", { detail: { pageId } }));
+
+      /*
+       * Navigation aktualisieren.
+       */
+
+      document
+        .querySelectorAll(
+          ".nav-item"
+        )
+        .forEach(
+          button => {
+
+            button.classList.toggle(
+              "active",
+              button.dataset.page ===
+                pageId
+            );
+
+          }
+        );
+
+
+      const pageTitle =
+        document.getElementById(
+          "pageTitle"
+        );
+
+
+      if (
+        pageTitle
+      ) {
+
+        pageTitle.textContent =
+          item.title;
+
+      }
+
+
+      loadPage(
+        item.file
+      );
+
+    }
+
+
+    /* =====================================================
+       FIND NAV ITEM
+       ===================================================== */
+
+    function findNavigationItem(
+      pageId
+    ) {
+
+      for (
+        const section of NAVIGATION
+      ) {
+
+        for (
+          const item of section.items
+        ) {
+
+          if (
+            item.id ===
+            pageId
+          ) {
+
+            return item;
+
+          }
+
+        }
+
+      }
+
+
+      return null;
+
+    }
+
+
+    /* =====================================================
+       LOAD PAGE
+       ===================================================== */
+
+    function loadPage(
+      fileName
+    ) {
+
+      const container =
+        document.getElementById(
+          "pageContainer"
+        );
+
+
+      if (
+        !container
+      ) {
+
+        return;
+
+      }
+
+
+      /*
+       * Dieser Request bekommt eine eindeutige ID.
+       */
+
+      const requestId =
+        ++pageRequestId;
+
+
+      const pageAtRequestTime =
+        currentPage;
+
+
+      pageLoadInProgress =
+        true;
+
+
+      /*
+       * Die aktuell gerenderte Page ist ab jetzt
+       * nicht mehr als vollständig verfügbar
+       * anzusehen.
+       */
+
+      currentLoadedPageFile =
+        null;
+
+
+      /*
+       * Ladeanzeige.
+       */
+
+      container.innerHTML = `
+
+        <div class="page-loading">
+          Lade Seite...
+        </div>
+
+      `;
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          html => {
+
+            /*
+             * Diese Antwort ist veraltet.
+             *
+             * Es läuft bereits ein neuerer Request.
+             */
+
+            if (
+              requestId !==
+              pageRequestId
+            ) {
+
+              return;
+
+            }
+
+
+            /*
+             * Der Benutzer befindet sich inzwischen
+             * auf einer anderen Page.
+             */
+
+            if (
+              pageAtRequestTime !==
+              currentPage
+            ) {
+
+              return;
+
+            }
+
+
+            try {
+
+              if (
+                typeof html !==
+                  "string" ||
+                !html.trim()
+              ) {
+
+                throw new Error(
+                  "Die Seite wurde leer zurückgegeben."
+                );
+
+              }
+
+
+              /*
+               * Page rendern.
+               *
+               * Die Funktion gibt true/false zurück,
+               * damit wir nur bei erfolgreichem Rendering
+               * currentLoadedPageFile setzen.
+               */
+
+              const rendered =
+                renderLoadedPage(
+                  html
+                );
+
+
+              if (
+                !rendered
+              ) {
+
+                currentLoadedPageFile =
+                  null;
+
+                pageLoadInProgress =
+                  false;
+
+                return;
+
+              }
+
+
+              /*
+               * Page erfolgreich geladen.
+               */
+
+              currentLoadedPageFile =
+                fileName;
+
+
+              pageLoadInProgress =
+                false;
+
+              // Only show help for a successfully rendered, still accessible page.
+              const guideUserId = String(currentUser?.id || "");
+              const guidePageId = pageAtRequestTime;
+              const guideItem = findNavigationItem(guidePageId);
+              if (guideItem) {
+                window.LSPDPageGuide?.pageReady({
+                  account: guideUserId,
+                  pageId: guidePageId,
+                  title: guideItem.title,
+                  hasPermission: permission => hasPermission(permission),
+                  isCurrent: () => currentUser?.id === guideUserId &&
+                    currentPage === guidePageId && currentLoadedPageFile === fileName &&
+                    !pageLoadInProgress && canAccessNavigation(guideItem)
+                });
+              }
+
+
+            } catch (
+              error
+            ) {
+
+              console.error(
+                "Fehler beim Laden der Seite:",
+                error
+              );
+
+
+              currentLoadedPageFile =
+                null;
+
+
+              pageLoadInProgress =
+                false;
+
+
+              showPageError(
+                error &&
+                error.message
+                  ? error.message
+                  : "Die Seite konnte nicht initialisiert werden."
+              );
+
+            }
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            /*
+             * Alte Requests ignorieren.
+             */
+
+            if (
+              requestId !==
+              pageRequestId
+            ) {
+
+              return;
+
+            }
+
+
+            if (
+              pageAtRequestTime !==
+              currentPage
+            ) {
+
+              return;
+
+            }
+
+
+            console.error(
+              "Fehler beim Laden von " +
+              fileName +
+              ":",
+              error
+            );
+
+
+            currentLoadedPageFile =
+              null;
+
+
+            pageLoadInProgress =
+              false;
+
+
+            showPageError(
+              error &&
+              error.message
+                ? error.message
+                : "Die Seite konnte nicht geladen werden."
+            );
+
+          }
+        )
+
+        .include(
+          fileName
+        );
+
+    }
+
+
+    /* =====================================================
+       RENDER LOADED PAGE
+       ===================================================== */
+
+    function renderLoadedPage(
+      html
+    ) {
+
+      const container =
+        document.getElementById(
+          "pageContainer"
+        );
+
+
+      if (
+        !container
+      ) {
+
+        return false;
+
+      }
+
+
+      try {
+
+        if (window.__fibPageLifecycle) window.__fibPageLifecycle.cleanup();
+
+        /*
+         * HTML zunächst außerhalb des echten
+         * Containers aufbauen.
+         */
+
+        const temp =
+          document.createElement(
+            "div"
+          );
+
+
+        temp.innerHTML =
+          html;
+
+
+        /*
+         * Scripts extrahieren.
+         */
+
+        const scripts =
+          Array.from(
+            temp.querySelectorAll(
+              "script"
+            )
+          );
+
+
+        scripts.forEach(
+          script => {
+
+            script.remove();
+
+          }
+        );
+
+
+        /*
+         * Alten Inhalt entfernen.
+         */
+
+        container.innerHTML =
+          "";
+
+
+        /*
+         * HTML einsetzen.
+         */
+
+        while (
+          temp.firstChild
+        ) {
+
+          container.appendChild(
+            temp.firstChild
+          );
+
+        }
+
+
+        /*
+         * Seitenscripts ausführen.
+         */
+
+        scripts.forEach(
+          oldScript => {
+
+            const newScript =
+              document.createElement(
+                "script"
+              );
+
+
+            if (
+              oldScript.textContent
+            ) {
+
+              const source =
+                oldScript.textContent;
+
+              /*
+               * Seiten werden bei jedem Navigieren erneut geladen.
+               * Klassische Scripts teilen sich jedoch den globalen
+               * Lexical-Scope der Seite. Ein erneutes `const`/`let`
+               * kann deshalb mit "Identifier has already been declared"
+               * abbrechen. Seiten, die bereits in einer IIFE liegen,
+               * behalten ihren Scope. Ungekapselte Seitenscripts werden
+               * in einen eigenen Scope gesetzt; ihre Funktionsnamen
+               * werden danach für bestehende Inline-Handler freigegeben.
+               */
+              /*
+               * Immer isolieren. Selbst wenn ein Seitenscript teilweise
+               * bereits eine IIFE verwendet, darf kein nachgeladenes
+               * klassisches Script neue globale Lexical-Bindings anlegen.
+               * Das verhindert Kollisionen mit sessionToken und anderen
+               * const-/let-Deklarationen beim Navigieren oder Wiederherstellen.
+               */
+              const startsWithIife =
+                /^\s*\(\s*(?:function\b|(?:async\s*)?\([^)]*\)\s*=>)/.test(source);
+
+              const exportedFunctions = startsWithIife
+                ? []
+                : Array.from(
+                    source.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g),
+                    match => match[1]
+                  );
+
+              const exportsCode =
+                Array.from(new Set(exportedFunctions))
+                  .map(name => `if (typeof ${name} === "function") window.${name} = ${name};`)
+                  .join("\n");
+
+              newScript.textContent =
+                "(function(){\n" + source + "\n" + exportsCode + "\n}).call(window);";
+
+            }
+
+
+            // Keep classic page scripts isolated from the index's global lexical
+            // scope. This prevents repeated `let`/`const` declarations when a page
+            // is revisited. Preserve order for external scripts as well.
+            newScript.dataset.fibPageScript = "true";
+            newScript.async = false;
+
+            if (
+              oldScript.src
+            ) {
+
+              newScript.src =
+                oldScript.src;
+
+            }
+
+            document.body.appendChild(
+              newScript
+            );
+
+          }
+        );
+
+
+        /*
+         * Normale Page-Initialisierung.
+         */
+
+        initializeLoadedPage();
+
+
+        return true;
+
+
+      } catch (
+        error
+      ) {
+
+        console.error(
+          "Fehler beim Rendern der Seite:",
+          error
+        );
+
+
+        showPageError(
+          error &&
+          error.message
+            ? error.message
+            : "Die Seite konnte nicht initialisiert werden."
+        );
+
+
+        return false;
+
+      }
+
+    }
+
+
+    /* =====================================================
+       LOADED PAGE INITIALIZATION
+       ===================================================== */
+
+    function initializeLoadedPage() {
+
+      try {
+
+        /*
+         * Dashboard
+         */
+
+        if (
+          currentPage ===
+            "dashboard" &&
+          typeof initializeDashboard ===
+            "function"
+        ) {
+
+          initializeDashboard();
+
+        }
+
+
+        /*
+         * Leitstelle
+         */
+
+        if (
+          currentPage ===
+            "patrols" &&
+          typeof initializePatrols ===
+            "function"
+        ) {
+
+          initializePatrols();
+
+        }
+        /*
+         * Haftbefehle
+         */
+
+        if (
+          currentPage ===
+            "warrants" &&
+          typeof initializeWarrants ===
+            "function"
+        ) {
+
+          initializeWarrants();
+
+        }
+
+
+        /*
+         * Systemverwaltung
+         */
+
+        if (
+          currentPage ===
+            "system" &&
+          typeof loadSystemUsers ===
+            "function"
+        ) {
+
+          loadSystemUsers();
+
+        }
+
+
+      } catch (
+        error
+      ) {
+
+        console.error(
+          "Fehler bei der Seiteninitialisierung:",
+          error
+        );
+
+
+        showPageError(
+          error &&
+          error.message
+            ? error.message
+            : "Die Seite konnte nicht initialisiert werden."
+        );
+
+
+        return;
+
+      }
+
+
+      hideSessionLoadingScreen();
+
+    }
+
+
+    /* =====================================================
+       USER UI
+       ===================================================== */
+
+    function updateUserInterface() {
+
+      if (
+        !currentUser
+      ) {
+
+        return;
+
+      }
+
+
+      const name =
+        currentUser.name ||
+        currentUser.username ||
+        "Benutzer";
+
+
+      const rank =
+        currentUser.rank ||
+        "Kein Rang";
+
+
+      const userName =
+        document.getElementById(
+          "userName"
+        );
+
+
+      const userRank =
+        document.getElementById(
+          "userRank"
+        );
+
+
+      const userAvatar =
+        document.getElementById(
+          "userAvatar"
+        );
+
+
+      if (
+        userName
+      ) {
+
+        userName.textContent =
+          name;
+
+      }
+
+
+      if (
+        userRank
+      ) {
+
+        userRank.textContent =
+          isMaster
+            ? rank + " • MASTER"
+            : rank;
+
+      }
+
+
+      if (
+        userAvatar
+      ) {
+
+        setAvatarElement(
+          userAvatar,
+          currentUser.profileImage,
+          getInitials(name)
+        );
+
+      }
+
+
+      updateProfileModal();
+
+    }
+
+
+    /* =====================================================
+       AVATAR
+       ===================================================== */
+
+    function setAvatarElement(
+      element,
+      imageUrl,
+      fallback
+    ) {
+
+      if (
+        !element
+      ) {
+
+        return;
+
+      }
+
+
+      element.innerHTML =
+        "";
+
+
+      if (
+        imageUrl
+      ) {
+
+        const image =
+          document.createElement(
+            "img"
+          );
+
+
+        image.src =
+          imageUrl;
+
+
+        image.alt =
+          "Profilbild";
+
+
+        image.onerror =
+          function() {
+
+            element.innerHTML =
+              "";
+
+            element.textContent =
+              fallback;
+
+          };
+
+
+        element.appendChild(
+          image
+        );
+
+
+        return;
+
+      }
+
+
+      element.textContent =
+        fallback;
+
+    }
+
+
+    /* =====================================================
+       INITIALS
+       ===================================================== */
+
+    function getInitials(
+      name
+    ) {
+
+      if (
+        !name
+      ) {
+
+        return "--";
+
+      }
+
+
+      const parts =
+        String(name)
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+
+
+      if (
+        !parts.length
+      ) {
+
+        return "--";
+
+      }
+
+
+      if (
+        parts.length === 1
+      ) {
+
+        return parts[0]
+          .substring(
+            0,
+            2
+          )
+          .toUpperCase();
+
+      }
+
+
+      return (
+        parts[0].charAt(0) +
+        parts[
+          parts.length - 1
+        ].charAt(0)
+      ).toUpperCase();
+
+    }
+
+
+    /* =====================================================
+       PROFILE MODAL
+       ===================================================== */
+
+    function openProfileModal() {
+
+      if (
+        !currentUser
+      ) {
+
+        return;
+
+      }
+
+
+      updateProfileModal();
+
+
+      clearProfilePasswordFields();
+
+      clearProfileMessage();
+
+
+      const modal =
+        document.getElementById(
+          "profileModal"
+        );
+
+
+      if (
+        modal
+      ) {
+
+        modal.classList.add(
+          "open"
+        );
+
+      }
+
+    }
+
+
+    function closeProfileModal() {
+
+      const modal =
+        document.getElementById(
+          "profileModal"
+        );
+
+
+      if (
+        modal
+      ) {
+
+        modal.classList.remove(
+          "open"
+        );
+
+      }
+
+    }
+
+
+    function handleProfileModalBackdrop(
+      event
+    ) {
+
+      if (
+        event.target &&
+        event.target.id ===
+          "profileModal"
+      ) {
+
+        closeProfileModal();
+
+      }
+
+    }
+
+
+    function updateProfileModal() {
+
+      if (
+        !currentUser
+      ) {
+
+        return;
+
+      }
+
+
+      const name =
+        currentUser.name ||
+        currentUser.username ||
+        "Benutzer";
+
+
+      const rank =
+        currentUser.rank ||
+        "Kein Rang";
+
+
+      const username =
+        currentUser.username ||
+        "—";
+
+
+      const largeAvatar =
+        document.getElementById(
+          "profileLargeAvatar"
+        );
+
+
+      const overviewName =
+        document.getElementById(
+          "profileOverviewName"
+        );
+
+
+      const overviewRank =
+        document.getElementById(
+          "profileOverviewRank"
+        );
+
+
+      const overviewUsername =
+        document.getElementById(
+          "profileOverviewUsername"
+        );
+
+
+      if (
+        overviewName
+      ) {
+
+        overviewName.textContent =
+          name;
+
+      }
+
+
+      if (
+        overviewRank
+      ) {
+
+        overviewRank.textContent =
+          isMaster
+            ? rank + " • MASTER"
+            : rank;
+
+      }
+
+
+      if (
+        overviewUsername
+      ) {
+
+        overviewUsername.textContent =
+          "@" + username;
+
+      }
+
+
+      if (
+        largeAvatar
+      ) {
+
+        setAvatarElement(
+          largeAvatar,
+          currentUser.profileImage,
+          getInitials(name)
+        );
+
+      }
+
+    }
+
+
+    /* =====================================================
+       PROFILE IMAGE UPLOAD
+       ===================================================== */
+
+    function selectProfileImage() {
+
+      const input =
+        document.getElementById(
+          "profileImageInput"
+        );
+
+
+      if (
+        input
+      ) {
+
+        input.value =
+          "";
+
+        input.click();
+
+      }
+
+    }
+
+
+    function handleProfileImageSelected(
+      event
+    ) {
+
+      const input =
+        event.target;
+
+
+      if (
+        !input ||
+        !input.files ||
+        !input.files.length
+      ) {
+
+        return;
+
+      }
+
+
+      const file =
+        input.files[0];
+
+
+      const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+      ];
+
+
+      if (
+        !allowedTypes.includes(
+          file.type
+        )
+      ) {
+
+        showProfileMessage(
+          "error",
+          "Bitte ein JPG-, PNG- oder WEBP-Bild auswählen."
+        );
+
+        return;
+
+      }
+
+
+      if (
+        file.size >
+        10 * 1024 * 1024
+      ) {
+
+        showProfileMessage(
+          "error",
+          "Das Ausgangsbild darf maximal 10 MB groß sein."
+        );
+
+        return;
+
+      }
+
+
+      showProfileMessage(
+        "success",
+        "Profilbild wird verarbeitet..."
+      );
+
+
+      compressProfileImage(
+        file,
+        function(result) {
+
+          if (
+            !result ||
+            !result.dataUrl
+          ) {
+
+            showProfileMessage(
+              "error",
+              "Das Bild konnte nicht verarbeitet werden."
+            );
+
+            return;
+
+          }
+
+
+          if (
+            result.dataUrl.length >
+            2.8 * 1024 * 1024
+          ) {
+
+            showProfileMessage(
+              "error",
+              "Das Bild ist nach der Verarbeitung noch zu groß."
+            );
+
+            return;
+
+          }
+
+
+          uploadProfileImage(
+            result.dataUrl,
+            result.fileName
+          );
+
+        }
+      );
+
+    }
+
+
+    function compressProfileImage(
+      file,
+      callback
+    ) {
+
+      const reader =
+        new FileReader();
+
+
+      reader.onload =
+        function() {
+
+          const image =
+            new Image();
+
+
+          image.onload =
+            function() {
+
+              const maxSize =
+                512;
+
+
+              let width =
+                image.width;
+
+
+              let height =
+                image.height;
+
+
+              if (
+                width >
+                  maxSize ||
+                height >
+                  maxSize
+              ) {
+
+                const scale =
+                  Math.min(
+                    maxSize / width,
+                    maxSize / height
+                  );
+
+
+                width =
+                  Math.round(
+                    width * scale
+                  );
+
+
+                height =
+                  Math.round(
+                    height * scale
+                  );
+
+              }
+
+
+              const canvas =
+                document.createElement(
+                  "canvas"
+                );
+
+
+              canvas.width =
+                width;
+
+
+              canvas.height =
+                height;
+
+
+              const context =
+                canvas.getContext(
+                  "2d"
+                );
+
+
+              context.drawImage(
+                image,
+                0,
+                0,
+                width,
+                height
+              );
+
+
+              const dataUrl =
+                canvas.toDataURL(
+                  "image/jpeg",
+                  0.82
+                );
+
+
+              callback({
+
+                dataUrl:
+                  dataUrl,
+
+                fileName:
+                  "profile_" +
+                  Date.now() +
+                  ".jpg"
+
+              });
+
+            };
+
+
+          image.onerror =
+            function() {
+
+              callback(
+                null
+              );
+
+            };
+
+
+          image.src =
+            reader.result;
+
+        };
+
+
+      reader.onerror =
+        function() {
+
+          callback(
+            null
+          );
+
+        };
+
+
+      reader.readAsDataURL(
+        file
+      );
+
+    }
+
+
+    function uploadProfileImage(
+      dataUrl,
+      fileName
+    ) {
+
+      const button =
+        document.querySelector(
+          ".profile-image-actions .primary"
+        );
+
+
+      if (
+        button
+      ) {
+
+        button.disabled =
+          true;
+
+        button.textContent =
+          "Wird hochgeladen...";
+
+      }
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          result => {
+
+            if (
+              button
+            ) {
+
+              button.disabled =
+                false;
+
+              button.textContent =
+                "Bild hochladen";
+
+            }
+
+
+            if (
+              !result ||
+              result.success !== true
+            ) {
+
+              showProfileMessage(
+                "error",
+                "Das Profilbild konnte nicht gespeichert werden."
+              );
+
+              return;
+
+            }
+
+
+            currentUser.profileImage =
+              result.profileImage ||
+              "";
+
+
+            updateUserInterface();
+
+
+            showProfileMessage(
+              "success",
+              "Profilbild erfolgreich geändert."
+            );
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            if (
+              button
+            ) {
+
+              button.disabled =
+                false;
+
+              button.textContent =
+                "Bild hochladen";
+
+            }
+
+
+            console.error(
+              "Fehler beim Hochladen des Profilbilds:",
+              error
+            );
+
+
+            showProfileMessage(
+              "error",
+              error &&
+              error.message
+                ? error.message
+                : "Das Profilbild konnte nicht gespeichert werden."
+            );
+
+          }
+        )
+
+        .uploadOwnProfileImage(
+          sessionToken,
+          dataUrl,
+          fileName
+        );
+
+    }
+
+
+    /* =====================================================
+       REMOVE PROFILE IMAGE
+       ===================================================== */
+
+    function removeProfileImage() {
+
+      if (
+        !currentUser ||
+        !currentUser.profileImage
+      ) {
+
+        showProfileMessage(
+          "error",
+          "Es ist kein Profilbild hinterlegt."
+        );
+
+        return;
+
+      }
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          result => {
+
+            if (
+              !result ||
+              result.success !== true
+            ) {
+
+              showProfileMessage(
+                "error",
+                "Das Profilbild konnte nicht entfernt werden."
+              );
+
+              return;
+
+            }
+
+
+            currentUser.profileImage =
+              "";
+
+
+            updateUserInterface();
+
+
+            showProfileMessage(
+              "success",
+              "Profilbild wurde entfernt."
+            );
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            console.error(
+              "Fehler beim Entfernen des Profilbilds:",
+              error
+            );
+
+
+            showProfileMessage(
+              "error",
+              error &&
+              error.message
+                ? error.message
+                : "Das Profilbild konnte nicht entfernt werden."
+            );
+
+          }
+        )
+
+        .removeOwnProfileImage(
+          sessionToken
+        );
+
+    }
+
+
+    /* =====================================================
+       PASSWORD CHANGE
+       ===================================================== */
+
+    function changeOwnPassword() {
+
+      const currentPassword =
+        document.getElementById(
+          "profileCurrentPassword"
+        ).value;
+
+
+      const newPassword =
+        document.getElementById(
+          "profileNewPassword"
+        ).value;
+
+
+      const confirmPassword =
+        document.getElementById(
+          "profileConfirmPassword"
+        ).value;
+
+
+      clearProfileMessage();
+
+
+      if (
+        !currentPassword
+      ) {
+
+        showProfileMessage(
+          "error",
+          "Bitte dein aktuelles Passwort eingeben."
+        );
+
+        return;
+
+      }
+
+
+      if (
+        !newPassword
+      ) {
+
+        showProfileMessage(
+          "error",
+          "Bitte ein neues Passwort eingeben."
+        );
+
+        return;
+
+      }
+
+
+      if (
+        newPassword !==
+        confirmPassword
+      ) {
+
+        showProfileMessage(
+          "error",
+          "Die neuen Passwörter stimmen nicht überein."
+        );
+
+        return;
+
+      }
+
+
+      const button =
+        document.getElementById(
+          "profilePasswordButton"
+        );
+
+
+      if (
+        button
+      ) {
+
+        button.disabled =
+          true;
+
+        button.textContent =
+          "Wird geändert...";
+
+      }
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          result => {
+
+            if (
+              button
+            ) {
+
+              button.disabled =
+                false;
+
+              button.textContent =
+                "Passwort ändern";
+
+            }
+
+
+            clearProfilePasswordFields();
+
+
+            showProfileMessage(
+              "success",
+              result &&
+              result.message
+                ? result.message
+                : "Passwort erfolgreich geändert."
+            );
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            if (
+              button
+            ) {
+
+              button.disabled =
+                false;
+
+              button.textContent =
+                "Passwort ändern";
+
+            }
+
+
+            console.error(
+              "Fehler beim Ändern des Passworts:",
+              error
+            );
+
+
+            showProfileMessage(
+              "error",
+              error &&
+              error.message
+                ? error.message
+                : "Das Passwort konnte nicht geändert werden."
+            );
+
+          }
+        )
+
+        .changeOwnPassword(
+          sessionToken,
+          currentPassword,
+          newPassword
+        );
+
+    }
+
+
+    function clearProfilePasswordFields() {
+
+      const current =
+        document.getElementById(
+          "profileCurrentPassword"
+        );
+
+
+      const newPassword =
+        document.getElementById(
+          "profileNewPassword"
+        );
+
+
+      const confirm =
+        document.getElementById(
+          "profileConfirmPassword"
+        );
+
+
+      if (
+        current
+      ) {
+
+        current.value =
+          "";
+
+      }
+
+
+      if (
+        newPassword
+      ) {
+
+        newPassword.value =
+          "";
+
+      }
+
+
+      if (
+        confirm
+      ) {
+
+        confirm.value =
+          "";
+
+      }
+
+    }
+
+
+    function showProfileMessage(
+      type,
+      message
+    ) {
+
+      const element =
+        document.getElementById(
+          "profilePasswordMessage"
+        );
+
+
+      if (
+        !element
+      ) {
+
+        return;
+
+      }
+
+
+      element.className =
+        "profile-message " +
+        type;
+
+
+      element.textContent =
+        message;
+
+    }
+
+
+    function clearProfileMessage() {
+
+      const element =
+        document.getElementById(
+          "profilePasswordMessage"
+        );
+
+
+      if (
+        !element
+      ) {
+
+        return;
+
+      }
+
+
+      element.className =
+        "profile-message";
+
+
+      element.textContent =
+        "";
+
+    }
+
+
+    /* =====================================================
+       SESSION LOADING
+       ===================================================== */
+
+    function hideSessionLoadingScreen() {
+
+      const loadingScreen =
+        document.getElementById(
+          "sessionLoadingScreen"
+        );
+
+
+      if (
+        !loadingScreen
+      ) {
+
+        return;
+
+      }
+
+
+      loadingScreen.classList.add(
+        "hidden"
+      );
+
+    }
+
+
+    /* =====================================================
+       LIVE SESSION SYNCHRONISATION
+       ===================================================== */
+
+    function startSessionSync() {
+
+      if (
+        sessionSyncInterval ||
+        !sessionToken
+      ) {
+
+        return;
+
+      }
+
+
+      /*
+       * Einmal direkt synchronisieren, damit Änderungen
+       * nicht erst nach 30 Sekunden sichtbar werden.
+       */
+      syncCurrentSession();
+
+
+      sessionSyncInterval =
+        window.setInterval(
+          syncCurrentSession,
+          SESSION_SYNC_INTERVAL
+        );
+
+    }
+
+
+    function stopSessionSync() {
+
+      if (
+        sessionSyncInterval
+      ) {
+
+        window.clearInterval(
+          sessionSyncInterval
+        );
+
+      }
+
+
+      sessionSyncInterval =
+        null;
+
+      sessionSyncRunning =
+        false;
+
+    }
+
+
+    function syncCurrentSession() {
+      if (document.visibilityState !== "visible") return;
+
+      if (
+        sessionSyncRunning ||
+        !sessionToken
+      ) {
+
+        return;
+
+      }
+
+
+      /*
+       * Öffentliche externe Aktenansicht benötigt
+       * keinerlei Session-Synchronisierung.
+       */
+      if (
+        document.body.classList.contains(
+          "record-share-mode"
+        )
+      ) {
+
+        return;
+
+      }
+
+
+      sessionSyncRunning =
+        true;
+
+
+      const token =
+        sessionToken;
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          function(user) {
+
+            if (
+              token !==
+              sessionToken
+            ) {
+
+              sessionSyncRunning =
+                false;
+
+              return;
+
+            }
+
+
+            if (!user) {
+
+              sessionSyncRunning =
+                false;
+
+              clearSession();
+              showLogin();
+              hideSessionLoadingScreen();
+
+              showLoginError(
+                "Deine Sitzung ist nicht mehr gültig."
+              );
+
+              return;
+
+            }
+
+
+            const previousRankIdentity = String(currentUser?.rankId || currentUser?.rank || "");
+            currentUser =
+              user;
+
+
+            CloudApi.run
+
+              .withSuccessHandler(
+                function(result) {
+
+                  sessionSyncRunning =
+                    false;
+
+
+                  if (
+                    token !==
+                    sessionToken
+                  ) {
+
+                    return;
+
+                  }
+
+
+                  const previousMaster =
+                    isMaster;
+
+                  const previousPermissions =
+                    Array.isArray(myPermissions)
+                      ? myPermissions.slice()
+                      : [];
+                  const previousDepartmentPermissions =
+                    Array.isArray(myDepartmentPermissions)
+                      ? myDepartmentPermissions.slice()
+                      : [];
+                  const previousDepartmentScopedPermissions =
+                    Array.isArray(myDepartmentScopedPermissions)
+                      ? myDepartmentScopedPermissions.slice()
+                      : [];
+                  const previousDepartment = myDepartment;
+
+
+                  isMaster =
+                    result?.master === true;
+
+
+                  myPermissions =
+                    Array.isArray(result?.permissions)
+                      ? result.permissions
+                      : [];
+                  myDepartmentPermissions =
+                    Array.isArray(result?.departmentPermissions)
+                      ? result.departmentPermissions
+                      : [];
+                  myDepartmentScopedPermissions =
+                    Array.isArray(result?.departmentScopedPermissions)
+                      ? result.departmentScopedPermissions
+                      : [];
+                  myDepartment = String(result?.department || "");
+
+
+                  const permissionsChanged =
+                    previousRankIdentity !== String(currentUser?.rankId || currentUser?.rank || "") ||
+                    previousMaster !== isMaster ||
+                    previousDepartment !== myDepartment ||
+                    previousPermissions.length !== myPermissions.length ||
+                    previousPermissions.some(permission => !myPermissions.includes(permission)) ||
+                    myPermissions.some(permission => !previousPermissions.includes(permission)) ||
+                    previousDepartmentPermissions.length !== myDepartmentPermissions.length ||
+                    previousDepartmentPermissions.some(permission => !myDepartmentPermissions.includes(permission)) ||
+                    myDepartmentPermissions.some(permission => !previousDepartmentPermissions.includes(permission)) ||
+                    previousDepartmentScopedPermissions.length !== myDepartmentScopedPermissions.length ||
+                    previousDepartmentScopedPermissions.some(permission => !myDepartmentScopedPermissions.includes(permission)) ||
+                    myDepartmentScopedPermissions.some(permission => !previousDepartmentScopedPermissions.includes(permission));
+
+
+                  /*
+                   * Benutzeranzeige aktualisieren.
+                   */
+                  updateUserInterface();
+
+
+                  /*
+                   * Sidebar nur bei tatsächlichen
+                   * Berechtigungsänderungen neu bauen.
+                   */
+                  if (
+                    permissionsChanged
+                  ) {
+
+                    buildSidebar();
+                    window.dispatchEvent(new CustomEvent("fib-mdt:permissions-changed"));
+
+                  }
+
+
+                  /*
+                   * Aktuell geöffnete Seite prüfen.
+                   */
+                  const currentItem =
+                    findNavigationItem(
+                      currentPage
+                    );
+
+
+                  if (
+                    currentItem &&
+                    !canAccessNavigation(
+                      currentItem
+                    )
+                  ) {
+
+                    const fallbackPage =
+                      findFirstAccessiblePage();
+
+
+                    if (
+                      fallbackPage
+                    ) {
+
+                      navigateTo(
+                        fallbackPage
+                      );
+
+                    } else {
+
+                      clearSession();
+                      showLogin();
+                      hideSessionLoadingScreen();
+
+                      showLoginError(
+                        "Dein Account besitzt keinen zugänglichen Bereich mehr."
+                      );
+
+                    }
+
+                  }
+
+                }
+              )
+
+              .withFailureHandler(
+                function(error) {
+
+                  sessionSyncRunning =
+                    false;
+
+
+                  if (
+                    token !==
+                    sessionToken
+                  ) {
+
+                    return;
+
+                  }
+
+
+                  console.warn(
+                    "Berechtigungen konnten nicht synchronisiert werden:",
+                    error
+                  );
+
+                  /*
+                   * Bei einem Berechtigungsfehler nicht
+                   * sofort ausloggen. Der Serverzustand
+                   * wird beim nächsten Intervall erneut geprüft.
+                   */
+
+                }
+              )
+
+              .getMyPermissions(
+                token
+              );
+
+          }
+        )
+
+        .withFailureHandler(
+          function(error) {
+
+            sessionSyncRunning =
+              false;
+
+
+            if (
+              token !==
+              sessionToken
+            ) {
+
+              return;
+
+            }
+
+
+            const message =
+              error &&
+              error.message
+                ? String(error.message)
+                : "";
+
+
+            /*
+             * requireSession_() meldet sowohl
+             * abgelaufene als auch deaktivierte
+             * Sessions über einen Fehler zurück.
+             * In diesem Fall wird der lokale Zugriff
+             * sofort entfernt.
+             */
+            if (
+              message.toLowerCase().includes(
+                "sitzung"
+              ) ||
+              message.toLowerCase().includes(
+                "zugriff"
+              ) ||
+              message.toLowerCase().includes(
+                "deaktiviert"
+              ) ||
+              message.toLowerCase().includes(
+                "freigabe"
+              )
+            ) {
+
+              console.warn(
+                "Session wurde serverseitig ungültig:",
+                error
+              );
+
+              clearSession();
+              showLogin();
+              hideSessionLoadingScreen();
+
+              showLoginError(
+                message ||
+                "Dein Zugriff wurde entzogen."
+              );
+
+              return;
+
+            }
+
+
+            console.warn(
+              "Session-Synchronisierung fehlgeschlagen:",
+              error
+            );
+
+          }
+        )
+
+        .getCurrentUser(
+          token
+        );
+
+    }
+
+
+    function findFirstAccessiblePage() {
+
+      for (
+        const section of NAVIGATION
+      ) {
+
+        for (
+          const item of section.items
+        ) {
+
+          if (
+            canAccessNavigation(
+              item
+            )
+          ) {
+
+            return item.id;
+
+          }
+
+        }
+
+      }
+
+
+      return null;
+
+    }
+
+
+    /* =====================================================
+       TAB / WINDOW REAKTION
+       ===================================================== */
+
+    document.addEventListener(
+      "visibilitychange",
+      function() {
+
+        if (
+          document.visibilityState ===
+          "visible"
+        ) {
+
+          syncCurrentSession();
+
+        }
+
+      }
+    );
+
+
+    window.addEventListener(
+      "focus",
+      function() {
+
+        syncCurrentSession();
+
+      }
+    );
+
+
+    /* =====================================================
+       APPLICATION VISIBILITY
+       ===================================================== */
+
+    function showApplication() {
+
+      const loginScreen =
+        document.getElementById(
+          "loginScreen"
+        );
+
+
+      const app =
+        document.getElementById(
+          "app"
+        );
+
+
+      if (
+        loginScreen
+      ) {
+
+        loginScreen.style.display =
+          "none";
+
+      }
+
+
+      if (
+        app
+      ) {
+
+        app.style.display =
+          "block";
+
+      }
+
+    }
+
+
+    function showLogin() {
+
+      showLoginForm();
+
+      const loginScreen =
+        document.getElementById(
+          "loginScreen"
+        );
+
+
+      const app =
+        document.getElementById(
+          "app"
+        );
+
+
+      if (
+        app
+      ) {
+
+        app.style.display =
+          "none";
+
+      }
+
+
+      if (
+        loginScreen
+      ) {
+
+        loginScreen.style.display =
+          "flex";
+
+      }
+
+    }
+
+
+    /* =====================================================
+       LOGOUT
+       ===================================================== */
+
+    function logoutUser() {
+
+      if (
+        !sessionToken
+      ) {
+
+        clearSession();
+
+        showLogin();
+
+        hideSessionLoadingScreen();
+
+        return;
+
+      }
+
+
+      const token =
+        sessionToken;
+
+
+      CloudApi.run
+
+        .withSuccessHandler(
+          () => {
+
+            closeProfileModal();
+
+            clearSession();
+
+            showLogin();
+
+            hideSessionLoadingScreen();
+
+          }
+        )
+
+        .withFailureHandler(
+          error => {
+
+            console.error(
+              "Logout-Fehler:",
+              error
+            );
+
+
+            closeProfileModal();
+
+            clearSession();
+
+            showLogin();
+
+            hideSessionLoadingScreen();
+
+          }
+        )
+
+        .logout(
+          token
+        );
+
+    }
+
+
+    /* =====================================================
+       CLEAR SESSION
+       ===================================================== */
+
+    function clearSession() {
+      window.__fibSessionReady = false;
+      window.__fibPageLifecycle?.cleanup();
+      window.FIB_MDT_MODAL?.close();
+
+      /*
+       * Live-Session-Synchronisierung beenden.
+       */
+      stopSessionSync();
+
+
+      /*
+       * Alle noch offenen Page-Requests ungültig machen.
+       */
+
+      pageRequestId += 1;
+
+
+      pageLoadInProgress =
+        false;
+
+
+      currentLoadedPageFile =
+        null;
+
+
+      sessionToken =
+        null;
+
+
+      currentUser =
+        null;
+
+
+      myPermissions =
+        [];
+      myDepartmentPermissions=[];myDepartmentScopedPermissions=[];myDepartment="";
+
+      isMaster =
+        false;
+
+
+      currentPage =
+        null;
+
+
+      sessionStorage.removeItem(
+        "fib_mdt_session"
+      );
+      sessionStorage.removeItem("lspd_mdt_session");
+      window.dispatchEvent(new CustomEvent("fib-mdt:session-cleared"));
+
+
+      /*
+       * Bestehende Patrol-Caches
+       * wie bisher löschen.
+       */
+
+      clearAllPatrolsCache();
+
+
+      closeProfileModal();
+
+
+      const pageContainer =
+        document.getElementById(
+          "pageContainer"
+        );
+
+
+      if (
+        pageContainer
+      ) {
+
+        pageContainer.innerHTML =
+          "";
+
+      }
+
+    }
+
+
+    /* =====================================================
+       LOGIN ERROR
+       ===================================================== */
+
+    function showLoginError(
+      message
+    ) {
+
+      const element =
+        document.getElementById(
+          "loginError"
+        );
+
+
+      if (
+        !element
+      ) {
+
+        return;
+
+      }
+
+
+      element.textContent =
+        message;
+
+
+      element.style.display =
+        "block";
+
+    }
+
+
+    function hideLoginError() {
+
+      const element =
+        document.getElementById(
+          "loginError"
+        );
+
+
+      if (
+        !element
+      ) {
+
+        return;
+
+      }
+
+
+      element.textContent =
+        "";
+
+
+      element.style.display =
+        "none";
+
+    }
+
+
+    /* =====================================================
+       PAGE ERROR
+       ===================================================== */
+
+    function showPageError(
+      message
+    ) {
+      window.LSPDPageGuide?.reset();
+
+      const container =
+        document.getElementById(
+          "pageContainer"
+        );
+
+
+      if (
+        !container
+      ) {
+
+        return;
+
+      }
+
+
+      container.innerHTML = `
+
+        <div class="page-error">
+
+          <strong>
+            Zugriff nicht möglich
+          </strong>
+
+          <div style="margin-top:7px;">
+            ${escapeHtml(message)}
+          </div>
+
+        </div>
+
+      `;
+
+    }
+
+
+    /* =====================================================
+       HTML ESCAPE
+       ===================================================== */
+
+    function escapeHtml(
+      value
+    ) {
+
+      return String(
+        value ?? ""
+      )
+
+        .replace(
+          /&/g,
+          "&amp;"
+        )
+
+        .replace(
+          /</g,
+          "&lt;"
+        )
+
+        .replace(
+          />/g,
+          "&gt;"
+        )
+
+        .replace(
+          /"/g,
+          "&quot;"
+        )
+
+        .replace(
+          /'/g,
+          "&#039;"
+        );
+
+    }
+
+  
+
+    /* =====================================================
+       TEMPORÄRE EXTERNE AKTENANSICHT
+       ===================================================== */
+
+    function initializePublicTerminationShareMode() {
+      let token=""; try { token=new URLSearchParams(window.location.search).get("terminationShare")||""; } catch(e) {}
+      if(!token) return;
+      document.body.classList.add("termination-share-mode");
+      const recordRoot=document.getElementById("recordSharePublicRoot"); if(recordRoot) recordRoot.style.display="none";
+      const root=document.getElementById("terminationSharePublicRoot"); if(!root) return; root.style.display="block";
+      const esc=v=>String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+      const field=(label,value)=>`<div class="termination-share-field"><div class="termination-share-field-label">${esc(label)}</div><div class="termination-share-field-value">${esc(value||"—")}</div></div>`;
+      const section=(title,value)=>`<div class="termination-share-section"><div class="termination-share-section-title">${esc(title)}</div><div class="termination-share-box">${esc(value||"—")}</div></div>`;
+      fetch("/api/public/termination?token="+encodeURIComponent(token),{headers:{Accept:"application/json"}}).then(async r=>{let p={};try{p=await r.json()}catch(e){}if(!r.ok||!p.success||!p.document)throw new Error(p.message||"Dokument nicht verfügbar.");return p.document;}).then(d=>{
+        root.innerHTML=`<div class="termination-share-public-head"><div><strong>LOS SANTOS POLICE DEPARTMENT</strong><span>OFFICIAL DOCUMENT · VERTRAULICH – PERSONAL</span></div><div style="font-size:10px">${esc(d.documentNumber)}</div></div><article class="termination-share-public-doc"><div class="termination-share-public-eyebrow">Offizielle Dokumentation einer Kündigung oder eines Austritts aus dem LSPD.</div><div class="termination-share-public-title">KÜNDIGUNG / AUSTRITT AUS DEM DIENSTVERHÄLTNIS</div><div class="termination-share-public-sub">Ausstellungsdatum: ${esc(d.issueDate)} · Wirksam zum: ${esc(d.effectiveDate)}</div><div class="termination-share-grid">${field("Dokumentennummer",d.documentNumber)}${field("Ausstellungsdatum",d.issueDate)}${field("Ausstellende Stelle",d.issuingOffice)}${field("Bearbeitet durch",d.processedBy)}${field("Empfänger / Betroffener",d.recipient)}${field("Vertraulichkeit",d.confidentiality)}${field("Bisheriger Dienstgrad",d.previousRank)}${field("Division / Einheit",d.departmentUnit)}${field("Art des Austritts / der Kündigung",d.terminationType)}${field("Wirksam zum",d.effectiveDate)}${field("Entscheidende Stelle",d.decidingOffice)}</div>${section("Begründung / Anlass",d.reason)}${section("Zustimmung / Genehmigung",d.approval)}${section("Rückgabe von Dienstmitteln",d.equipmentReturn)}${section("Personalakte / MDT aktualisiert am",d.updatedAt)}<div class="termination-share-signatures"><div class="termination-share-signature"><strong>Verantwortliche Person</strong><div>${esc(d.issuerNameRank||"—")}</div>${d.issuerSignature?`<img src="${esc(d.issuerSignature)}" alt="Signatur">`:""}<div style="font-size:9px;color:var(--l89-fg-b6c2ce,#708395);margin-top:5px;">Name / Dienstgrad · Datum / Unterschrift</div></div></div><div class="termination-share-footer">Dauerhaft öffentlich einsehbares LSPD-Dokument · Erstellt am ${esc(d.createdAt)}</div></article>`;
+      }).catch(e=>{root.innerHTML=`<div style="padding:35px;text-align:center;color:var(--l89-fg-efd7d7,#7a2d2d);background:var(--l89-bg-141a22,#fff);border-radius:12px;"><strong>Dokument nicht verfügbar</strong><div style="margin-top:8px">${esc(e.message||"Der Link ist ungültig.")}</div></div>`;});
+    }
+
+    function initializePublicRecordShareMode() {
+      let shareToken = "";
+      try {
+        shareToken = new URLSearchParams(window.location.search).get("recordShare") || "";
+      } catch (error) {
+        shareToken = "";
+      }
+      if (!shareToken) return;
+
+      document.body.classList.add("record-share-mode");
+      const root = document.getElementById("recordSharePublicRoot");
+      if (!root) return;
+
+      const escape = function(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      };
+      const formatRichText = function(value) {
+        if (window.MDTRichText && typeof window.MDTRichText.render === "function") {
+          return window.MDTRichText.render(value || "");
+        }
+        return "<p>" + escape(value || "").replace(/\r?\n/g, "<br>") + "</p>";
+      };
+      const formatDate = function(value) {
+        if (!value) return "—";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "—";
+        return date.toLocaleString("de-DE", {
+          day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"
+        });
+      };
+      const renderError = function(message) {
+        root.innerHTML = `
+          <div class="record-share-public-error">
+            <div class="record-share-public-error-title">Externe Ansicht nicht verfügbar</div>
+            <div class="record-share-public-error-text">${escape(message || "Der Freigabe-Link ist ungültig oder abgelaufen.")}</div>
+          </div>`;
+      };
+
+      fetch("/api/public/record-share?token=" + encodeURIComponent(shareToken), {
+        method:"GET",
+        credentials:"same-origin",
+        headers:{Accept:"application/json"}
+      })
+      .then(async function(response) {
+        let payload = {};
+        try { payload = await response.json(); } catch (error) {}
+        if (!response.ok || !payload.success || !payload.record) {
+          throw new Error(payload.message || payload.error || "Der Freigabe-Link ist ungültig oder abgelaufen.");
+        }
+        return payload.record;
+      })
+      .then(function(record) {
+        root.innerHTML = `
+          <div class="record-share-public-brand">
+            <img src="/assets/lspd-logo.png" alt="LSPD" style="width:38px;height:38px;object-fit:contain;border-radius:8px">
+            <div>
+              <strong>Los Santos Police Department</strong>
+              <span>Temporäre externe Aktenansicht</span>
+            </div>
+          </div>
+          <article class="record-share-public-card">
+            <div class="record-share-public-eyebrow">${escape(record.typeLabel || "Vorgang")}</div>
+            <div class="record-share-public-title">${escape(record.title || "Unbenannter Vorgang")}</div>
+            <div class="record-share-public-case">${escape(record.caseNumber || "Ohne Aktenzeichen")}</div>
+            <div class="record-share-public-meta">
+              <div class="record-share-public-meta-card"><div class="record-share-public-meta-label">Betreff</div><div class="record-share-public-meta-value">${escape(record.subject || "—")}</div></div>
+              <div class="record-share-public-meta-card"><div class="record-share-public-meta-label">Status</div><div class="record-share-public-meta-value"><span class="record-share-public-status">${escape(record.statusLabel || "—")}</span></div></div>
+              <div class="record-share-public-meta-card"><div class="record-share-public-meta-label">Schutzstufe</div><div class="record-share-public-meta-value">${escape(record.classification || "—")}</div></div>
+              <div class="record-share-public-meta-card"><div class="record-share-public-meta-label">Erstellt durch</div><div class="record-share-public-meta-value">${escape(record.createdBy || "—")}</div></div>
+            </div>
+            <div class="record-share-public-section">
+              <div class="record-share-public-section-title">Kurzfassung</div>
+              <div class="record-share-public-box">${escape(record.summary || "Keine Kurzfassung hinterlegt.")}</div>
+            </div>
+            <div class="record-share-public-section">
+              <div class="record-share-public-section-title">Akteninhalt</div>
+              <div class="record-share-public-box"><div class="mdt-rich-content">${record.content ? formatRichText(record.content) : escape("Kein Akteninhalt hinterlegt.")}</div></div>
+            </div>
+            <div class="record-share-public-expiry">
+              Erstellt am ${escape(formatDate(record.createdAt))}. Diese externe Ansicht wurde am
+              ${escape(formatDate(record.shareCreatedAt))} erstellt und ist bis
+              ${escape(formatDate(record.shareExpiresAt))} gültig.
+            </div>
+          </article>`;
+      })
+      .catch(function(error) {
+        renderError(error && error.message ? error.message : "Die Akte konnte nicht geladen werden.");
+      });
+    }
+
+    function initializePublicShareModes() {
+      initializePublicRecordShareMode();
+      initializePublicTerminationShareMode();
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initializePublicShareModes, { once: true });
+    } else {
+      initializePublicShareModes();
+    }
+
+</script>
+
+
+
+  <!-- =====================================================
+       GLOBALES MODAL
+       Wird einmal pro App geladen und anschließend nur
+       noch mit Inhalt befüllt. Dynamische Pages dürfen
+       den Modal-Shell nicht erneut erzeugen.
+       ===================================================== -->
+  <div id="fibGlobalModalOverlay" aria-hidden="true">
+    <div class="fib-global-modal" role="dialog" aria-modal="true" aria-labelledby="fibGlobalModalTitle">
+      <div class="fib-global-modal-header">
+        <div class="fib-global-modal-heading">
+          <div id="fibGlobalModalTitle" class="fib-global-modal-title">Dialog</div>
+          <div id="fibGlobalModalSubtitle" class="fib-global-modal-subtitle"></div>
+        </div>
+        <button
+          type="button"
+          class="fib-global-modal-close"
+          id="fibGlobalModalClose"
+          aria-label="Schließen"
+        >×</button>
+      </div>
+
+      <div id="fibGlobalModalBody" class="fib-global-modal-body"></div>
+
+      <div id="fibGlobalModalFooter" class="fib-global-modal-footer">
+        <span class="fib-global-modal-spacer"></span>
+        <button type="button" class="fib-modal-button" id="fibGlobalModalCancel">Schließen</button>
+        <button type="button" class="fib-modal-button primary" id="fibGlobalModalSave" style="display:none">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   LSPD MDT – GLOBAL MODAL MANAGER
+   =========================================================
+   Der Modal-Shell lebt außerhalb von #pageContainer und
+   wird daher beim Wechsel dynamischer Pages NICHT zerstört.
+   ========================================================= */
+(function () {
+  "use strict";
+
+  if (window.FIB_MDT_MODAL) return;
+
+  let lastFocused = null;
+  let activeConfig = null;
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function clearFooter() {
+    const footer = byId("fibGlobalModalFooter");
+    const save = byId("fibGlobalModalSave");
+    if (!footer) return;
+
+    footer.querySelectorAll("[data-fib-modal-custom]").forEach(function (node) {
+      node.remove();
+    });
+
+    if (save) {
+      save.style.display = "none";
+      save.disabled = false;
+      save.textContent = "Speichern";
+    }
+    const cancel = byId("fibGlobalModalCancel");
+    if (cancel) cancel.disabled = false;
+  }
+
+  function focusFirst() {
+    const body = byId("fibGlobalModalBody");
+    if (!body) return;
+
+    const first = body.querySelector(
+      "input:not([readonly]):not([type='hidden']), textarea, .fib-ui-select-trigger, button"
+    );
+
+    if (first) {
+      try { first.focus({ preventScroll: true }); } catch (error) { try { first.focus(); } catch (e) {} }
+    }
+  }
+
+  function open(options) {
+    window.FIB_MDT_SELECTS?.close();
+    const config = options || {};
+    const overlay = byId("fibGlobalModalOverlay");
+    const title = byId("fibGlobalModalTitle");
+    const subtitle = byId("fibGlobalModalSubtitle");
+    const body = byId("fibGlobalModalBody");
+    const save = byId("fibGlobalModalSave");
+    const cancel = byId("fibGlobalModalCancel");
+
+    if (!overlay || !body) return false;
+
+    lastFocused = document.activeElement;
+    activeConfig = config;
+
+    // Modal buttons may have been disabled by an earlier async action.
+    // Every new modal session starts with an actionable cancel/close control.
+    if (cancel) {
+      cancel.disabled = false;
+      cancel.removeAttribute("disabled");
+    }
+    clearFooter();
+
+    if (title) title.textContent = String(config.title || "Dialog");
+    if (subtitle) subtitle.textContent = String(config.subtitle || "");
+
+    if (config.body !== undefined) {
+      if (typeof config.body === "string") body.innerHTML=config.body;
+      else if (config.body instanceof Node) body.replaceChildren(config.body);
+    }
+
+    if (save) {
+      const visible = !!config.saveVisible;
+      save.style.display = visible ? "inline-flex" : "none";
+      save.disabled = !!config.saveDisabled;
+      save.textContent = String(config.saveText || "Speichern");
+      save.className = "fib-modal-button primary";
+      save.onclick = typeof config.onSave === "function" ? function (event) {
+        const result = config.onSave(event.currentTarget);
+        if (result === false) event.preventDefault();
+      } : null;
+    }
+
+    // Both supported APIs are normalized into the same central footer.
+    // This is important for older modules that pass `buttons: [...]`.
+    if (Array.isArray(config.buttons) && config.buttons.length) {
+      if (save) save.style.display = "none";
+      if (cancel) cancel.style.display = config.keepCancelButton ? "inline-flex" : "none";
+      const footer = byId("fibGlobalModalFooter");
+      config.buttons.forEach(function (item) {
+        if (!item) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        const variant = String(item.variant || item.className || "secondary").toLowerCase();
+        button.className = "fib-modal-button" + (variant === "primary" ? " primary" : variant === "danger" ? " danger" : "");
+        button.textContent = String(item.label || "Aktion");
+        button.dataset.fibModalCustom = "true";
+        button.addEventListener("click", function (event) {
+          if (button.disabled) return;
+          const result = typeof item.onClick === "function" ? item.onClick(button, event) : undefined;
+          if (result === false) event.preventDefault();
+        });
+        if (footer) footer.insertBefore(button, save || null);
+      });
+    }
+
+    if (cancel) {
+      cancel.textContent = String(config.cancelText || "Schließen");
+      cancel.style.display = config.cancelVisible === false ? "none" : "inline-flex";
+    }
+
+    overlay.classList.toggle("fib-modal-agents-mode", config.modalClass === "agents");
+    overlay.classList.toggle("fib-modal-records-mode", config.modalClass === "records");
+    overlay.classList.add("open");
+    overlay.setAttribute("aria-hidden", "false");
+
+    if (config.focus !== false) {
+      requestAnimationFrame(focusFirst);
+    }
+
+    return true;
+  }
+
+  function confirm(options) {
+    const config = options || {};
+    return new Promise(function (resolve) {
+      let settled = false;
+      function finish(value) {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      }
+      const opened = open({
+        title: config.title || "Aktion bestätigen",
+        subtitle: config.subtitle || "Bitte prüfe diese Aktion.",
+        body: config.message ? '<div class="fib-confirm-message"></div>' : "",
+        cancelText: config.cancelText || "Abbrechen",
+        cancelVisible: true,
+        focus: false,
+        onClose: function () { finish(false); },
+        buttons: [
+          { label: config.confirmText || "Bestätigen", variant: config.danger === false ? "primary" : "danger", onClick: function (button) {
+            button.disabled = true;
+            finish(true);
+            close();
+            if (typeof config.onConfirm === "function") {
+              try { config.onConfirm(); } catch (error) { console.error("Bestätigungsaktion fehlgeschlagen:", error); }
+            }
+          } }
+        ]
+      });
+      if (!opened) { finish(false); return; }
+      const message = byId("fibGlobalModalBody")?.querySelector(".fib-confirm-message");
+      if (message) message.textContent = String(config.message || "Möchtest du fortfahren?");
+    });
+  }
+
+  function close() {
+    window.FIB_MDT_SELECTS?.close();
+    const overlay = byId("fibGlobalModalOverlay");
+    const body = byId("fibGlobalModalBody");
+    const save = byId("fibGlobalModalSave");
+    const cancel = byId("fibGlobalModalCancel");
+
+    if (!overlay) return;
+
+    const closingConfig = activeConfig;
+    activeConfig = null;
+    if (closingConfig && typeof closingConfig.onClose === "function") {
+      try { closingConfig.onClose(); } catch (error) { console.error("Modal-Schließen fehlgeschlagen:", error); }
+    }
+    overlay.classList.remove("open", "fib-modal-agents-mode", "fib-modal-records-mode");
+    overlay.setAttribute("aria-hidden", "true");
+
+    if (save) {
+      save.onclick = null;
+      save.disabled = false;
+    }
+    if (cancel) {
+      cancel.onclick = null;
+      cancel.disabled = false;
+      cancel.removeAttribute("disabled");
+    }
+
+    clearFooter();
+
+    if (body) body.innerHTML = "";
+
+    if (lastFocused && typeof lastFocused.focus === "function") {
+      try { lastFocused.focus({ preventScroll: true }); } catch (error) { try { lastFocused.focus(); } catch (e) {} }
+    }
+
+    lastFocused = null;
+  }
+
+  function setBody(content) {
+    window.FIB_MDT_SELECTS?.close();
+    const body=byId("fibGlobalModalBody"); if(!body)return;
+    if(typeof content==="string") body.innerHTML=content; else if(content instanceof Node) body.replaceChildren(content);
+  }
+
+  function setFooterButtons(buttons, options) {
+    const footer = byId("fibGlobalModalFooter");
+    const save = byId("fibGlobalModalSave");
+    const cancel = byId("fibGlobalModalCancel");
+    const settings = options || {};
+
+    if (!footer) return;
+
+    footer.querySelectorAll("[data-fib-modal-custom]").forEach(function (node) {
+      node.remove();
+    });
+
+    if (save && !settings.keepSave) save.style.display = "none";
+    if (cancel) {
+      cancel.style.display = settings.keepCancel === false ? "none" : "inline-flex";
+      cancel.disabled = false;
+    }
+
+    (Array.isArray(buttons) ? buttons : []).forEach(function (item) {
+      if (!item) return;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "fib-modal-button" + (item.className ? " " + item.className : "");
+      button.textContent = String(item.label || "Aktion");
+      button.dataset.fibModalCustom = "true";
+      if (typeof item.onClick === "function") button.addEventListener("click", item.onClick);
+      footer.insertBefore(button, footer.lastElementChild || null);
+    });
+  }
+
+  byId("fibGlobalModalClose")?.addEventListener("click", close);
+  byId("fibGlobalModalCancel")?.addEventListener("click", close);
+  byId("fibGlobalModalOverlay")?.addEventListener("click", function (event) {
+    if (event.target === event.currentTarget) close();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      const overlay = byId("fibGlobalModalOverlay");
+      if (overlay && overlay.classList.contains("open")) close();
+    }
+  });
+
+  window.FIB_MDT_MODAL = Object.freeze({
+    open: open,
+    confirm: confirm,
+    close: close,
+    setBody: setBody,
+    setFooterButtons: setFooterButtons,
+    focusFirst: focusFirst,
+    getOverlay: function () { return byId("fibGlobalModalOverlay"); },
+    getBody: function () { return byId("fibGlobalModalBody"); },
+    getFooter: function () { return byId("fibGlobalModalFooter"); },
+    getSaveButton: function () { return byId("fibGlobalModalSave"); },
+    getCancelButton: function () { return byId("fibGlobalModalCancel"); },
+    setButtonLoading: function (button, loading, text) {
+      if (!button) return;
+      if (loading) {
+        if (!button.dataset.fibOriginalText) button.dataset.fibOriginalText = button.textContent;
+        button.disabled = true;
+        button.textContent = String(text || "Bitte warten …");
+      } else {
+        button.disabled = false;
+        button.textContent = String(text || button.dataset.fibOriginalText || button.textContent);
+        delete button.dataset.fibOriginalText;
+      }
+    }
+  });
+})();
+</script>
+<script>
+/* LSPD MDT – page lifecycle cleanup. Dynamically mounted page scripts may register
+   listeners/timers; clean them before the next page is mounted so revisiting a page
+   does not multiply refresh handlers or live timers. */
+(function () {
+  "use strict";
+  if (window.__fibPageLifecycle) return;
+  const cleanups = new Set();
+  function addCleanup(fn) {
+    if (typeof fn !== "function") return fn;
+    cleanups.add(fn);
+    return fn;
+  }
+  function cleanup() {
+    for (const fn of Array.from(cleanups)) {
+      try { fn(); } catch (error) { console.warn("[LSPD MDT] page cleanup failed", error); }
+    }
+    cleanups.clear();
+  }
+  window.__fibPageLifecycle = {
+    on(target, type, listener, options) {
+      if (!target || typeof target.addEventListener !== "function") return listener;
+      target.addEventListener(type, listener, options);
+      addCleanup(() => target.removeEventListener(type, listener, options));
+      return listener;
+    },
+    interval(callback, ms, ...args) {
+      const id = window.setInterval(callback, ms, ...args);
+      addCleanup(() => window.clearInterval(id));
+      return id;
+    },
+    timeout(callback, ms, ...args) {
+      const id = window.setTimeout(callback, ms, ...args);
+      addCleanup(() => window.clearTimeout(id));
+      return id;
+    },
+    cleanup,
+    addCleanup
+  };
+  window.addEventListener("pagehide", cleanup, { once: false });
+})();
+</script>
+<script>
+/* LSPD MDT – soft live refresh: keine Browser-Neuladung, nur Daten-Refresh im aktiven Modul. */
+(function () {
+  "use strict";
+  if (window.__fibLiveRefreshStarted) return;
+  window.__fibLiveRefreshStarted = true;
+  let lastInteraction = Date.now();
+  ["pointerdown", "keydown", "input", "change"].forEach(function (type) {
+    document.addEventListener(type, function () { lastInteraction = Date.now(); }, true);
+  });
+  function safeToRefresh() {
+    if (document.getElementById("lspdPageGuide")?.open || window.FIB_MDT_SELECTS?.isOpen()) return false;
+    const modal = document.getElementById("fibGlobalModalOverlay");
+    if (modal && modal.classList.contains("open")) return false;
+    if (Date.now() - lastInteraction < 5000) return false;
+    const active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return false;
+    return document.visibilityState === "visible";
+  }
+  window.setInterval(function () {
+    // Patrols have their own, shorter live-sync loop. Avoid doubling the
+    // request rate on that page with the generic global refresh.
+    if (!window.__fibSessionReady || !sessionStorage.getItem("fib_mdt_session") || document.getElementById("patrolsList")) return;
+    if (safeToRefresh()) window.dispatchEvent(new CustomEvent("fib-mdt:refresh-request", {detail:{source:"poll", at:Date.now()}}));
+  }, 60000);
+  // Successful writes emit `fib-mdt:data-changed`; active page modules subscribe directly.
+
+})();
+</script>
+
+<script src="/js/select-manager.js?v=89"></script>
+
+  <!-- =====================================================
+       TEMPORÄRE EXTERNE AKTENANSICHT
+       ===================================================== -->
+
+  <div id="recordShareScreen">
+    <div id="recordSharePublicRoot" class="record-share-public-shell">
+      <div class="record-share-public-loading">
+        <div class="record-share-public-loading-text">
+          Externe Aktenansicht wird geladen...
+        </div>
+      </div>
+    </div>
+    <div id="terminationSharePublicRoot" class="termination-share-public-shell" style="display:none">
+      <div style="padding:28px;text-align:center;color:var(--l89-fg-b5c2cf,#60758a);">Kündigungsschreiben wird geladen...</div>
+    </div>
+  </div>
+
+  <script src="/js/autofill-guard.js?v=89" defer></script>
+
+
+
+
+
+<script src="/js/duty-controller.js?v=89" defer></script>
+
+
+<script>
+/* Sidebar stays compact at rest. Keyboard navigation remains possible. */
+(function(){
+ const side=document.querySelector('.sidebar');if(!side)return;
+ side.classList.add('is-collapsed');
+ let locked=false;
+ function close(){side.classList.remove('is-hover-open');}
+ function open(){if(!locked)side.classList.add('is-hover-open');}
+ window.fibCollapseSidebar=()=>{locked=side.matches(':hover');close();};
+ side.addEventListener('pointerenter',()=>{locked=false;open();});
+ side.addEventListener('pointerleave',()=>{locked=false;close();});
+ side.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible')&&!locked)open();});
+ side.addEventListener('focusout',e=>{if(!side.contains(e.relatedTarget)&&!side.matches(':hover'))close();});
+ side.addEventListener('keydown',e=>{if(e.key==='Escape'){locked=true;close();}});
+ side.addEventListener('click',e=>{if(e.target.closest('.nav-item'))window.fibCollapseSidebar();});
+ window.addEventListener('blur',()=>{locked=false;close();});
+ window.addEventListener('fib-mdt:navigated',()=>window.fibCollapseSidebar());
+})();</script>
+
+<aside id="fibNotificationPanel" hidden aria-label="Benachrichtigungen"><header><strong>Benachrichtigungen</strong><button type="button" id="fibNotificationClose" aria-label="Schließen">×</button></header><div class="fib-notice-tools"><span id="fibNotificationSummary">Wird geladen …</span><button type="button" id="fibNotificationReadAll">Alle als gelesen</button></div><div id="fibNotificationList" aria-live="polite"></div></aside>
+<script src="/js/notification-center.js?v=89" defer></script>
+<dialog id="lspdPageGuide" aria-labelledby="lspdGuideTitle" aria-describedby="lspdGuideIntro">
+  <div class="guide-head"><div><span class="guide-kicker">LSPD MDT · Kurzanleitung</span><h2 id="lspdGuideTitle"></h2></div><button type="button" class="guide-close" id="lspdGuideClose" aria-label="Kurzanleitung schließen">×</button></div>
+  <div class="guide-content"><p id="lspdGuideIntro"></p><ol id="lspdGuideSteps"></ol><section id="lspdGuideAdmin" hidden><h3>Zusätzliche Verwaltungsfunktionen</h3><ul id="lspdGuideOptional"></ul></section></div>
+  <div class="guide-footer"><p>Du kannst die Anleitung jederzeit über das Fragezeichen neben dem Seitentitel erneut öffnen.</p><button type="button" id="lspdGuideDone">Verstanden</button></div>
+</dialog>
+<script src="/js/page-guide.js?v=89" defer></script>
+<link rel="stylesheet" href="/lspd-quick-access.css?v=89">
+<script src="/js/quick-access-v86.js?v=89" defer></script>
+</body>
+
+</html>
