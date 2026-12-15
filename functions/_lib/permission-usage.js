@@ -1,12 +1,11 @@
 // Generated from static runtime references; absence is not proof of non-use.
 export const usedPermissionKeys=new Set([
-  "ai.use",
-  "command.view",
   "academy.manage",
   "academy.test",
   "academy.view",
   "accounting.manage",
   "accounting.view",
+  "ai.use",
   "announcements.manage",
   "announcements.view",
   "applications.manage",
@@ -18,6 +17,7 @@ export const usedPermissionKeys=new Set([
   "bonuses.view",
   "calendar.manage",
   "calendar.view",
+  "command.view",
   "dashboard.view",
   "dispatch.briefing.manage",
   "duty.manage",
@@ -69,7 +69,7 @@ export const usedPermissionKeys=new Set([
   "wanted.view",
   "warrants.manage",
   "warrants.view",
-  "workspace.manage",
   "workspace.development",
+  "workspace.manage",
   "workspace.view"
 ]);

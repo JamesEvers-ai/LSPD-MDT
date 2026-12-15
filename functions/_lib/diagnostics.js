@@ -48,8 +48,9 @@ export async function schemaDiagnostics(env){
    ["fib_uniform_organization_rules","id,organization_unit,regular_class,supplementary_classes,source_note"],
    ["patrol_duty_settings","id,ten_codes,locations,activities,vehicles,ten_code_colors,status_colors"],
    ["patrol_ten_code_settings","id,codes"],
-   ["fib_dispatch_briefings","id,title,description,status,metadata,created_by_name,updated_at"]
+   ["fib_dispatch_briefings","id,title,description,status,metadata,created_by_name,updated_at"],
+   ["lspd_dispatch_staffing","id,version,dispatch,negotiation_1,negotiation_2,tactical_lead,pursuit_lead,incident_lead,updated_at,updated_by"]
   ];
   const checks=[];for(let i=0;i<specs.length;i+=3)checks.push(...await Promise.all(specs.slice(i,i+3).map(async([table,columns])=>{const started=Date.now();try{await db(env,table,{query:{select:columns,limit:"0"}});return {table,ok:true,ms:Date.now()-started};}catch(e){return {table,ok:false,ms:Date.now()-started,code:e?.code||null,error:String(e?.message||e).slice(0,240)};}})));
-  return {success:true,version:"88",checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
+  return {success:true,version:"89",checkedAt:new Date().toISOString(),checks,failed:checks.filter(x=>!x.ok),googleSheets:{configured:Boolean(String(env.GOOGLE_SHEETS_API_URL||"").trim())}};
 }

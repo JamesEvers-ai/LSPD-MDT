@@ -1,3 +1,4 @@
+import {dispatchStaffing} from "../_lib/dispatch-staffing.js";
 import {searchMDT} from "../_lib/global-search.js";
 import {documentDispatch,audienceContext,visibleDocuments,documentAcknowledgements,normalizeDistribution,filterDocumentNotices,distributionColumns} from "../_lib/document-distribution.js";
 import {commandDispatch} from "../_lib/command-center.js";
@@ -814,6 +815,7 @@ function boloFields(d){
  return result;
 }
 async function dispatchCore(method,args,env,token){
+ const staffing=await dispatchStaffing(method,args,env,token);if(staffing!==undefined)return staffing;
  if(method==="getGlobalSearch")return searchMDT(env,token,args[1],visibleRecordTypes);
  if(/classif(?:ication|ied)/i.test(method))throw Object.assign(new Error("Diese Funktion gehört nicht zum LSPD MDT."),{status:404});
  const command=await commandDispatch(method,args,env,token);if(command!==undefined)return command;
@@ -1365,7 +1367,7 @@ async function dispatchCore(method,args,env,token){
   await authz(env,token,"system.permissions.view");const [links,perms]=await Promise.all([allRows(env,"rank_permissions",{select:"permission_id",rank_id:`eq.${text(args[1])}`,order:"permission_id.asc"}),allRows(env,"permissions",{select:"id,key",order:"id.asc"})]);const visible=new Set((perms||[]).filter(isLspdPermission).map(p=>String(p.id)));return (links||[]).map(x=>x.permission_id).filter(pid=>visible.has(String(pid)));
  }
  if(method==="systemSetRankPermissions"){
-  await authz(env,token,"system.permissions.manage");const rid=text(args[1]),selected=new Set((Array.isArray(args[2])?args[2]:[]).map(String));
+  await authz(env,token,"system.permissions.manage",{fresh:true});const rid=text(args[1]),selected=new Set((Array.isArray(args[2])?args[2]:[]).map(String));
   const [links,perms]=await Promise.all([allRows(env,"rank_permissions",{select:"permission_id",rank_id:`eq.${rid}`,order:"permission_id.asc"}),allRows(env,"permissions",{select:"id,key",order:"id.asc"})]);const visible=new Set((perms||[]).filter(isLspdPermission).map(p=>String(p.id)));const existing=new Set((links||[]).map(x=>String(x.permission_id)));
   if([...selected].some(pid=>!visible.has(pid)))throw Object.assign(new Error("Ungültige oder nicht freigegebene Berechtigung."),{status:400});
   if(Array.isArray(args[3])){const original=new Set(args[3].map(String)),current=[...existing].filter(pid=>visible.has(pid));if(original.size!==current.length||current.some(pid=>!original.has(pid)))throw recordError("Die Berechtigungen wurden zwischenzeitlich geändert. Bitte Seite neu öffnen und Änderungen prüfen.",409);}
@@ -1373,16 +1375,16 @@ async function dispatchCore(method,args,env,token){
   if(remove.length)await db(env,"rank_permissions",{method:"DELETE",query:{rank_id:`eq.${rid}`,permission_id:`in.(${remove.join(",")})`},prefer:"return=minimal"});
   if(add.length)await db(env,"rank_permissions",{method:"POST",body:add.map(pid=>({rank_id:rid,permission_id:pid})),prefer:"return=minimal"});clearAuthCaches();return {success:true};
  }
- if(method==="systemCreateRank"){await authz(env,token,"system.ranks.manage");const d=args[1]||{};const row={id:text(d.id)||id("R"),name:text(d.name||d.Name),short_name:text(d.shortName||d.short_name||d.ShortName),level:Number(d.level||d.Level||0),active:d.active!==false&&d.Active!==false};const r=await db(env,"ranks",{method:"POST",query:{select:"*"},body:row,prefer:"return=representation"});clearAuthCaches();return r?.[0]||row;}
- if(method==="systemUpdateRank"){await authz(env,token,"system.ranks.manage");const rid=text(args[1]),d=args[2]||{};const patch={};for(const [k,keys] of Object.entries({name:["name","Name"],short_name:["shortName","short_name","ShortName"],level:["level","Level"],active:["active","Active"]})){const found=keys.find(x=>d[x]!==undefined);if(found)patch[k]=k==="level"?Number(d[found]):k==="active"?(d[found]===true||String(d[found]).toLowerCase()==="true"):text(d[found]);}const r=await db(env,"ranks",{method:"PATCH",query:{id:`eq.${rid}`,select:"*"},body:patch,prefer:"return=representation"});clearAuthCaches();return r?.[0]||{success:true};}
+ if(method==="systemCreateRank"){await authz(env,token,"system.ranks.manage",{fresh:true});const d=args[1]||{};const row={id:text(d.id)||id("R"),name:text(d.name||d.Name),short_name:text(d.shortName||d.short_name||d.ShortName),level:Number(d.level||d.Level||0),active:d.active!==false&&d.Active!==false};const r=await db(env,"ranks",{method:"POST",query:{select:"*"},body:row,prefer:"return=representation"});clearAuthCaches();return r?.[0]||row;}
+ if(method==="systemUpdateRank"){await authz(env,token,"system.ranks.manage",{fresh:true});const rid=text(args[1]),d=args[2]||{};const patch={};for(const [k,keys] of Object.entries({name:["name","Name"],short_name:["shortName","short_name","ShortName"],level:["level","Level"],active:["active","Active"]})){const found=keys.find(x=>d[x]!==undefined);if(found)patch[k]=k==="level"?Number(d[found]):k==="active"?(d[found]===true||String(d[found]).toLowerCase()==="true"):text(d[found]);}const r=await db(env,"ranks",{method:"PATCH",query:{id:`eq.${rid}`,select:"*"},body:patch,prefer:"return=representation"});clearAuthCaches();return r?.[0]||{success:true};}
  if(method==="systemCreatePermission"){
-  await authz(env,token,"system.permissions.manage");const d=args[1]||{};const key=text(d.key||d.permission||d.name),name=text(d.name||d.label||key),label=text(d.label||d.name||key);
+  await authz(env,token,"system.permissions.manage",{fresh:true});const d=args[1]||{};const key=text(d.key||d.permission||d.name),name=text(d.name||d.label||key),label=text(d.label||d.name||key);
   if(isFIBClassificationKey(key)||!isLspdPermission({id:d.id,key}))throw Object.assign(new Error("Diese Berechtigung gehört nicht zum LSPD."),{status:403});if(!key)throw new Error("Berechtigungsschlüssel fehlt.");if(!name)throw new Error("Name der Berechtigung fehlt.");
   const row={id:text(d.id)||id("PERM"),key,name,label,description:text(d.description),category:text(d.category)};
   const r=await db(env,"permissions",{method:"POST",query:{select:"*"},body:row,prefer:"return=representation"});clearAuthCaches();return r?.[0]||row;
  }
  if(method==="systemUpdatePermission"){
-  await authz(env,token,"system.permissions.manage");const d=args[2]||{};const patch={};for(const k of ["key","name","label","description","category"])if(d[k]!==undefined)patch[k]=text(d[k]);
+  await authz(env,token,"system.permissions.manage",{fresh:true});const d=args[2]||{};const patch={};for(const k of ["key","name","label","description","category"])if(d[k]!==undefined)patch[k]=text(d[k]);
   const existing=await db(env,"permissions",{query:{select:"id,key",id:`eq.${text(args[1])}`,limit:"1"}});if(!existing?.length||!isLspdPermission(existing[0])||isFIBClassificationKey(patch.key))throw Object.assign(new Error("Diese Berechtigung gehört nicht zum LSPD."),{status:403});
   if(patch.key!==undefined&&patch.key!==existing[0].key&&usedPermissionKeys.has(String(existing[0].key)))throw recordError("Dieser Berechtigungsschlüssel wird im MDT verwendet und darf nicht umbenannt werden.",400);
   const r=await db(env,"permissions",{method:"PATCH",query:{id:`eq.${text(args[1])}`,select:"*"},body:patch,prefer:"return=representation"});clearAuthCaches();return r?.[0]||{success:true};
@@ -1399,7 +1401,7 @@ async function dispatchCore(method,args,env,token){
   const visible=(perms||[]).filter(p=>isLspdPermission(p)&&!String(p.key||"").startsWith("system."));const ids=new Set(visible.map(p=>String(p.id)));return {departments,permissions:visible,links:(links||[]).filter(l=>ids.has(String(l.permission_id)))};
  }
  if(method==="systemSetDepartmentPermissions"){
-  const au=await authz(env,token,"system.permissions.manage");
+  const au=await authz(env,token,"system.permissions.manage",{fresh:true});
   const department=text(args[1]),selected=Array.isArray(args[2])?args[2].map(text).filter(Boolean):[];
   if(!department)throw new Error("Abteilung fehlt.");
   const [perms,links]=await Promise.all([allRows(env,"permissions",{select:"id,key",order:"id.asc"}),allRows(env,"department_permissions",{select:"permission_id",department:`eq.${department}`,order:"permission_id.asc"})]);
@@ -1411,10 +1413,22 @@ async function dispatchCore(method,args,env,token){
   if(add.length)await db(env,"department_permissions",{method:"POST",body:add.map(permission_id=>({id:id("DP"),department,permission_id,created_at:new Date().toISOString(),created_by:au.user.id})),prefer:"return=minimal"});
   clearAuthCaches();return {success:true};
  }
- if(method==="systemCreateUser"){const au=await authz(env,token,"system.users.manage");const d=args[1]||{};if(d.master===true&&!au.master)throw Object.assign(new Error("Nur Master dürfen Master-Konten erstellen."),{status:403});const username=text(d.username||d.Username),name=text(d.name||d.Name),password=String(d.password||d.Password||"");if(!username||!name||!password)throw new Error("Benutzername, Name und Passwort sind erforderlich.");const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");const row={id:id("U"),username,name,rank:text(d.rankId||d.rank)||null,password_salt:salt,password_hash:await sha256(salt+password),active:d.active!==false,approved:d.approved!==false,master:d.master===true,created_at:new Date().toISOString()};const r=await db(env,"users",{method:"POST",query:{select:"id,username,name,rank,active,approved,master"},body:row,prefer:"return=representation"});return r?.[0]||{success:true};}
- if(method==="systemUpdateUser"){const au=await authz(env,token,"system.users.manage");const uid=text(args[1]),d=args[2]||{},patch={};if(d.master!==undefined&&!au.master){const rows=await db(env,"users",{query:{select:"master",id:`eq.${uid}`,limit:"1"}});if(d.master!==rows?.[0]?.master)throw Object.assign(new Error("Nur Master dürfen die Master-Berechtigung ändern."),{status:403});}for(const k of ["name","username","rank","active","approved","master"])if(d[k]!==undefined)patch[k]=d[k];if(d.rankId!==undefined)patch.rank=d.rankId;const r=await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`,select:"id,username,name,rank,active,approved,master"},body:patch,prefer:"return=representation"});clearAuthCaches();return r?.[0]||{success:true};}
- if(method==="systemApproveUser"){await authz(env,token,"system.users.manage");const uid=text(args[1]),rank=text(args[2]);await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`},body:{rank:rank||null,active:true,approved:true},prefer:"return=minimal"});clearAuthCaches();return {success:true};}
- if(method==="systemDeactivateUser"){await authz(env,token,"system.users.manage");await db(env,"users",{method:"PATCH",query:{id:`eq.${text(args[1])}`},body:{active:false},prefer:"return=minimal"});clearAuthCaches();return {success:true};}
+ if(method==="systemCreateUser"){const au=await authz(env,token,"system.users.manage",{fresh:true});const d=args[1]||{};if(d.master===true&&!au.master)throw Object.assign(new Error("Nur Master dürfen Master-Konten erstellen."),{status:403});const username=text(d.username||d.Username),name=text(d.name||d.Name),password=String(d.password||d.Password||"");if(!username||!name||!password)throw new Error("Benutzername, Name und Passwort sind erforderlich.");const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");const row={id:id("U"),username,name,rank:text(d.rankId||d.rank)||null,password_salt:salt,password_hash:await sha256(salt+password),active:d.active!==false,approved:d.approved!==false,master:d.master===true,created_at:new Date().toISOString()};const r=await db(env,"users",{method:"POST",query:{select:"id,username,name,rank,active,approved,master"},body:row,prefer:"return=representation"});return r?.[0]||{success:true};}
+ if(method==="systemUpdateUser"){
+  const au=await authz(env,token,"system.users.manage",{fresh:true}),uid=text(args[1]),d=args[2]||{},patch={};
+  if(!au.master&&d.master!==undefined&&d.master!==false)throw recordError("Nur Master dürfen die Master-Berechtigung ändern.",403);
+  for(const k of ["name","username","rank","active","approved","master"])if(d[k]!==undefined)patch[k]=d[k];if(d.rankId!==undefined)patch.rank=d.rankId;
+  if(!au.master)delete patch.master;
+  if(["master","active","approved"].some(k=>Object.hasOwn(patch,k)&&typeof patch[k]!=="boolean"))throw recordError("Ungültiger Kontostatus.",400);
+  const r=await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`,...(!au.master?{master:"eq.false"}:{}),select:"id,username,name,rank,active,approved,master"},body:patch,prefer:"return=representation"});
+  if(!r?.length)throw recordError("Konto nicht gefunden oder nur durch einen Master bearbeitbar.",au.master?404:403);clearAuthCaches();return r[0];
+ }
+ if(method==="systemApproveUser"||method==="systemDeactivateUser"){
+  const au=await authz(env,token,"system.users.manage",{fresh:true}),uid=text(args[1]),rank=text(args[2]);
+  const patch=method==="systemApproveUser"?{rank:rank||null,active:true,approved:true}:{active:false};
+  const r=await db(env,"users",{method:"PATCH",query:{id:`eq.${uid}`,...(!au.master?{master:"eq.false"}:{}),select:"id"},body:patch,prefer:"return=representation"});
+  if(!r?.length)throw recordError("Konto nicht gefunden oder nur durch einen Master bearbeitbar.",au.master?404:403);clearAuthCaches();return {success:true};
+ }
  throw Object.assign(new Error(`Serverfunktion „${method}“ ist noch nicht implementiert.`),{status:501,code:"NOT_MIGRATED"});
 }
 
@@ -1436,7 +1450,7 @@ function auditModule(method,args){
     /ModuleItem/.test(method)) return first;
  if(/Regulation/i.test(method)) return "regulations";
  if(/Equipment/i.test(method)) return "armory";
- if(/Patrol/i.test(method)) return "patrols";
+ if(/Patrol|DispatchStaffing/i.test(method)) return "patrols";
  if(/Personnel|Agent/i.test(method)) return "personnel";
  if(/Record|Share/i.test(method)) return "records";
  if(/Wanted/i.test(method)) return "wanted";
@@ -1477,6 +1491,7 @@ async function dispatch(method,args,env,token){
     args?.[0]?.id, typeof args?.[0] === "string" ? args[0] : null
    ].find(value => value !== undefined && value !== null && value !== "") || null;
    const detailParts = [method];
+   if(method==="setDispatchStaffing")detailParts.push(String(args[1]?.role||""),String(args[1]?.userId??"Freigegeben"));
    const label = result?.title || args?.[0]?.title || args?.[2]?.title || args?.[0]?.name || args?.[1]?.name;
    if(label&&method!=="saveWorkspaceDevelopment"&&method!=="saveRegulation"&&!(method.endsWith("ModuleItem")&&args[1]==="announcements")) detailParts.push(String(label).slice(0,180));
    await writeAudit(env,actor,action,moduleName,itemId,detailParts.join(" · "));
@@ -1550,7 +1565,7 @@ export async function onRequest({request,env}){
   if(url.pathname.startsWith("/api/legacy/")){if(request.method!=="POST")return bad("Methode nicht erlaubt.",405);const p=await readJson(request);const method=decodeURIComponent(url.pathname.slice("/api/legacy/".length));const callArgs=Array.isArray(p.args)?p.args:[];const result=await dispatch(method,callArgs,env,bearer(request,p));return json(result);}
   if(url.pathname==="/api/health") {
    if(request.method!=="GET")return bad("Methode nicht erlaubt.",405);
-   if(url.searchParams.get("deep")!=="1")return json({ok:true,service:"LSPD MDT API",version:"88"});
+   if(url.searchParams.get("deep")!=="1")return json({ok:true,service:"LSPD MDT API",version:"89"});
    const au=await authz(env,bearer(request,{}));
    if(!au.master)return bad("Die API-Diagnose ist nur für einen Master verfügbar.",403);
    const report=await schemaDiagnostics(env);

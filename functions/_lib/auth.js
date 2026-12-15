@@ -61,9 +61,9 @@ export async function allRows(env,table,query){
   }
   throw new Error("Berechtigungsdaten überschreiten das Sicherheitslimit.");
 }
-export async function rankRows(env){
+export async function rankRows(env,{fresh=false}={}){
   const key=String(env.SUPABASE_URL||"");const cached=cacheGet(rankCatalogueCache,key);
-  if(cached!==null)return cached;
+  if(cached!==null&&!fresh)return cached;
   const epoch=authEpoch,rows=await allRows(env,"ranks",{select:"id,name,short_name,level,active",order:"level.desc,id.asc"});
   return epoch===authEpoch?cacheSet(rankCatalogueCache,key,rows,PERMISSION_CACHE_TTL_MS):rows;
 }
@@ -98,7 +98,7 @@ export function bearer(request, payload = {}) {
   const header = request.headers.get("Authorization") || "";
   return header.startsWith("Bearer ") ? header.slice(7).trim() : String(payload.token || "").trim();
 }
-export async function requireSession(env, token) {
+export async function requireSession(env, token, {fresh=false}={}) {
   if (!token || token.length < 32 || token.length > 256) return null;
   pruneCache(sessionCache, SESSION_CACHE_TTL_MS);
   // Hash the token before using it as a cache key so the worker-local cache
@@ -106,7 +106,7 @@ export async function requireSession(env, token) {
   const tokenHash = await sha256(token);
   const cacheKey = `${String(env.SUPABASE_URL || "")}\u0000${tokenHash}`;
   const cached = cacheGet(sessionCache, cacheKey);
-  if (cached) return cached;
+  if (cached && !fresh) return cached;
   const sessions = await db(env, "fib_mdt_sessions", {
     query: { select: "id,user_id,created_at,expires_at", token_hash: `eq.${tokenHash}`, limit: "1" }
   });
@@ -154,11 +154,11 @@ export async function publicUser(env, user) {
     profileImage: String(user?.profile_image || "")
   };
 }
-async function getUserDepartment(env, userId) {
+async function getUserDepartment(env, userId, {fresh=false}={}) {
   pruneCache(departmentCache, DEPARTMENT_CACHE_TTL_MS);
   const cacheKey = `${String(env.SUPABASE_URL || "")}\u0000${String(userId || "")}`;
   const cached = cacheGet(departmentCache, cacheKey);
-  if (cached !== null) return cached;
+  if (cached !== null && !fresh) return cached;
   const rows = await db(env, "personnel", {
     query: { select: "department", user_id: `eq.${String(userId || "")}`, limit: "1" }
   });
@@ -166,11 +166,11 @@ async function getUserDepartment(env, userId) {
   return cacheSet(departmentCache, cacheKey, department, DEPARTMENT_CACHE_TTL_MS);
 }
 
-async function getDepartmentPermissionScope(env) {
+async function getDepartmentPermissionScope(env, {fresh=false}={}) {
   pruneCache(departmentScopeCache, DEPARTMENT_SCOPE_CACHE_TTL_MS);
   const cacheKey = String(env.SUPABASE_URL || "");
   const cached = cacheGet(departmentScopeCache, cacheKey);
-  if (cached) return cached;
+  if (cached && !fresh) return cached;
   const epoch=authEpoch;
   const [links, permissions] = await Promise.all([
     allRows(env,"department_permissions",{select:"department,permission_id",order:"department.asc,permission_id.asc"}),
@@ -191,15 +191,15 @@ async function getDepartmentPermissionScope(env) {
   return epoch===authEpoch?cacheSet(departmentScopeCache, cacheKey, result, DEPARTMENT_SCOPE_CACHE_TTL_MS):result;
 }
 
-export async function getPermissions(env, user) {
+export async function getPermissions(env, user, {fresh=false}={}) {
   if (user.master === true) return { master: true, permissions: ["*"], department: "", departmentPermissions: ["*"], departmentScopedPermissions: [] };
   pruneCache(permissionCache, PERMISSION_CACHE_TTL_MS);
   const cacheKey = `${String(env.SUPABASE_URL || "")}\u0000${String(user.id || "")}\u0000${String(user.rank || "")}`;
   const cached = cacheGet(permissionCache, cacheKey);
-  if (cached) return cached;
+  if (cached && !fresh) return cached;
 
   const epoch=authEpoch;
-  const [ranks,department,scope]=await Promise.all([rankRows(env),getUserDepartment(env,user.id),getDepartmentPermissionScope(env)]);
+  const [ranks,department,scope]=await Promise.all([rankRows(env,{fresh}),getUserDepartment(env,user.id,{fresh}),getDepartmentPermissionScope(env,{fresh})]);
   const rank=ranks.find(r=>String(r.name)===String(user.rank||""))||ranks.find(r=>String(r.id)===String(user.rank||""));
   const ids=new Set(rank?.id?(await allRows(env,"rank_permissions",{select:"permission_id",rank_id:`eq.${rank.id}`,order:"permission_id.asc"})).map(x=>String(x.permission_id)):[]);
   const permissions=scope.permissions.filter(p=>ids.has(String(p.id)));

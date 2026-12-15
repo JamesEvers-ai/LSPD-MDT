@@ -1,10 +1,10 @@
 import {requireSession,getPermissions} from "./auth.js";
 export const text=v=>String(v??"").trim();
 export const id=prefix=>prefix+crypto.randomUUID().replace(/-/g,"").slice(0,14).toUpperCase();
-export async function authz(env,token,permission){
-  const auth=await requireSession(env,token);
+export async function authz(env,token,permission,{fresh=false}={}){
+  const auth=await requireSession(env,token,{fresh});
   if(!auth)throw Object.assign(new Error("Deine Sitzung ist abgelaufen. Bitte erneut anmelden."),{status:401,code:"SESSION_INVALID"});
-  const p=await getPermissions(env,auth.user);
+  const p=await getPermissions(env,auth.user,{fresh});
   const hasRankPermission=auth.user.master===true||p.permissions.includes("*")||!permission||p.permissions.includes(permission);
   if(!hasRankPermission)throw Object.assign(new Error("Du besitzt nicht die erforderliche Berechtigung."),{status:403});
   const departmentScoped=permission && Array.isArray(p.departmentScopedPermissions) && p.departmentScopedPermissions.includes(permission);
